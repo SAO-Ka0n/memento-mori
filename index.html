@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="오늘 받은 하루">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>오늘 받은 하루</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* 글꼴은 앱과 함께 저장해 인터넷 없이도 같은 모양으로 나온다. 둘 다 SIL OFL. */
+@font-face{font-family:"Archivo";src:url(fonts/Archivo.woff2) format("woff2");font-weight:400 800;font-display:swap;
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Pretendard Variable";src:url(fonts/PretendardVariable.woff2) format("woff2");font-weight:45 920;font-display:swap}
+/* 레퍼런스: Frost* (거대 숫자, 51% 두 단, 라벨+1px 줄), ETTI (리더 줄 목록), myoungaekim (라벨 열 + 값 열).
+   E-ink 조건: 순흑·순백만, 회색·그림자·애니메이션 없음, 모서리 0. */
+:root{
+  --ink:#000; --paper:#fff;
+  --sans:"Archivo","Pretendard Variable","Pretendard","Apple SD Gothic Neo",sans-serif;
+  --u:min(1.2vw, .75vh);
+  --pad:calc(var(--u)*4.4);
+  --t-nav:calc(var(--u)*2.6);
+  --t-body:calc(var(--u)*3.1);
+  --t-lead:calc(var(--u)*5.2);
+}
+*{box-sizing:border-box;margin:0;padding:0;border-radius:0;animation:none!important;transition:none!important}
+html,body{height:100%;background:var(--paper);color:var(--ink)}
+body{font-family:var(--sans);font-size:var(--t-body);line-height:1.4;word-break:keep-all;-webkit-tap-highlight-color:transparent;font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit;background:none;border:0;outline:0;text-align:left}
+button{cursor:pointer;touch-action:manipulation}
+#app{height:100dvh;display:grid;grid-template-rows:auto 1fr auto;padding:env(safe-area-inset-top) var(--pad) 0}
+
+/* 맨 위 한 줄 */
+.top{display:flex;justify-content:space-between;align-items:baseline;font-size:var(--t-nav);padding:calc(var(--u)*2.6) 0 calc(var(--u)*1.4)}
+.top b{font-weight:500}
+
+main{overflow:hidden;display:flex;flex-direction:column;min-height:0}
+
+/* 거대 숫자 */
+.mega{white-space:nowrap;font-weight:800;line-height:.86;letter-spacing:-.025em;padding-top:calc(var(--u)*2)}
+.mega span{display:inline-block}
+.mega-btn{display:block;width:100%}
+
+.gate{margin:auto 0}
+.gate+.go-wrap{margin-top:0}
+
+/* 51% 두 단 */
+.duo{display:grid;grid-template-columns:51fr 49fr;column-gap:calc(var(--u)*3);padding-top:calc(var(--u)*4)}
+.duo .lead{font-size:var(--t-lead);line-height:1.12;font-weight:500}
+.duo .side p+p{margin-top:calc(var(--u)*1.2)}
+.duo .side .q{line-height:1.5}
+.units{display:flex;gap:0;margin:calc(var(--u)*-1.6) 0 0 calc(var(--u)*-1.6);flex-wrap:wrap}
+.units button{min-height:calc(var(--u)*8);padding:0 calc(var(--u)*1.6);font-size:var(--t-body)}
+.units button[aria-pressed="true"]{background:var(--ink);color:var(--paper);font-weight:800}
+
+/* 섹션 라벨 + 1px 줄 */
+.sec{margin-top:auto;padding-top:calc(var(--u)*3)}
+.sec-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid var(--ink);padding-bottom:calc(var(--u)*.8)}
+.sec-head h2{font-size:var(--t-body);font-weight:500}
+.sec-head h2 small{font-size:var(--t-nav);font-weight:400;margin-left:calc(var(--u)*2)}
+.switch{display:flex;margin-bottom:calc(var(--u)*-.8)}
+.switch button{min-height:calc(var(--u)*8.5);min-width:calc(var(--u)*13);padding:0 calc(var(--u)*2.4);font-size:var(--t-body);text-align:center}
+.switch button[aria-pressed="true"]{background:var(--ink);color:var(--paper);font-weight:500}
+
+.field{padding-top:calc(var(--u)*2.4)}
+.field label{display:block;font-size:var(--t-nav)}
+.field input{display:block;width:100%;min-height:calc(var(--u)*9);border-bottom:2px solid var(--ink);font-size:calc(var(--u)*3.8);font-weight:500}
+.field input::placeholder{color:var(--ink);opacity:1;font-weight:400;font-size:var(--t-body)}
+.check{display:flex;align-items:center;gap:calc(var(--u)*2.6);width:100%;min-height:calc(var(--u)*10.5);border-bottom:2px solid var(--ink)}
+.check .box{flex:none;width:calc(var(--u)*6);height:calc(var(--u)*6);border:2px solid var(--ink);display:grid;place-items:center;font-weight:800}
+.check[aria-pressed="true"] .box{background:var(--ink);color:var(--paper)}
+.check .what{font-size:calc(var(--u)*3.8);font-weight:500;line-height:1.25}
+
+/* 가장 큰 행동 하나 */
+.go{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:calc(var(--u)*14);margin-top:auto;padding:0 calc(var(--u)*3.4);background:var(--ink);color:var(--paper);font-size:calc(var(--u)*4.2);font-weight:500}
+.go-wrap{margin-top:auto;padding-bottom:calc(var(--u)*3.4)}
+
+/* 아래 탭 */
+nav{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--ink);margin:0 calc(var(--pad)*-1);padding:0 var(--pad) env(safe-area-inset-bottom)}
+nav button{min-height:calc(var(--u)*12.5);font-size:var(--t-body)}
+nav button{text-align:center}
+nav button[aria-current="page"]{background:var(--ink);color:var(--paper);font-weight:800}
+
+/* 100년 */
+.stats{display:grid;grid-template-columns:repeat(2,1fr);row-gap:calc(var(--u)*2.4);column-gap:calc(var(--u)*3);padding-top:calc(var(--u)*3)}
+.stats b{display:block;font-size:calc(var(--u)*7);font-weight:800;line-height:1;letter-spacing:-.02em}
+.stats span{font-size:var(--t-nav)}
+.grid-wrap{flex:1;min-height:0;display:flex;flex-direction:column;padding-top:calc(var(--u)*3)}
+.grid-wrap canvas{flex:1;min-height:0;width:100%;image-rendering:pixelated}
+.legend{display:flex;gap:calc(var(--u)*4);font-size:var(--t-nav);padding:calc(var(--u)*1.8) 0 calc(var(--u)*2)}
+.legend i{display:inline-block;width:.85em;height:.85em;border:1px solid var(--ink);margin-right:.4em;vertical-align:-.08em}
+.legend .p i{background:var(--ink)}
+.legend .c i{border-width:3px}
+.legend .r i{background:var(--ink);outline:2px solid var(--paper);outline-offset:-5px}
+
+/* 기록: 리더 줄 목록 */
+.arch{flex:1;min-height:0;padding-top:calc(var(--u)*2)}
+.entry{display:block;width:100%;padding:calc(var(--u)*2.2) 0}
+.entry .row{display:flex;align-items:baseline;gap:calc(var(--u)*2)}
+.entry .d{flex:none;font-weight:500}
+.entry .one{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.entry .lead-line{flex:1;min-width:calc(var(--u)*4);border-bottom:1px solid var(--ink);transform:translateY(-.3em)}
+.entry .st{flex:none}
+.entry .more{display:block;font-size:var(--t-nav);padding-left:calc(var(--u)*13);margin-top:calc(var(--u)*.4)}
+.pager{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--ink)}
+.pager button{min-height:calc(var(--u)*11);min-width:calc(var(--u)*18);font-size:var(--t-body)}
+.pager button:last-child{text-align:right}
+.pager button:disabled{visibility:hidden}
+.pager span{font-size:var(--t-nav)}
+
+/* 기록: 비리얼 메모리처럼 한 달을 달력으로. 기록한 날은 검은 칸, 누르면 그날이 열린다. */
+.a-head{display:flex;justify-content:space-between;align-items:center;padding-top:calc(var(--u)*1.6)}
+.mnav{display:flex;align-items:center}
+.mnav h2{font-size:calc(var(--u)*4.6);font-weight:800;letter-spacing:-.01em;padding:0 calc(var(--u)*1.2);white-space:nowrap}
+.mnav button{min-width:calc(var(--u)*9);min-height:calc(var(--u)*9);font-size:var(--t-lead);text-align:center}
+.mnav button:disabled{visibility:hidden}
+.a-sum{font-size:var(--t-nav);padding:calc(var(--u)*.6) 0 calc(var(--u)*1.4)}
+.otd button{display:flex;align-items:baseline;gap:calc(var(--u)*2);width:100%;min-height:calc(var(--u)*8);border-top:1px solid var(--ink)}
+.otd button:last-child{border-bottom:1px solid var(--ink)}
+.otd span{flex:none;font-size:var(--t-nav)}
+.otd b{flex:1;min-width:0;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal{flex:1;min-height:0;display:flex;flex-direction:column;padding:calc(var(--u)*1.6) 0 calc(var(--u)*2)}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);font-size:var(--t-nav);padding-bottom:calc(var(--u)*.8)}
+.days{flex:1;min-height:0;display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:1fr;gap:3px}
+.days button{display:flex;flex-direction:column;align-items:flex-start;min-width:0;overflow:hidden;padding:calc(var(--u)*.7) calc(var(--u)*.8);border-top:1px solid var(--ink);font-size:var(--t-body);line-height:1.15}
+.days button:disabled{border-top-style:dotted}
+.days .n{font-weight:500}
+.days .today .n{font-weight:800;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.18em}
+.days .alive{border:2px solid var(--ink)}
+.days .rec{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.days .s{font-size:calc(var(--u)*2.05);line-height:1.25;margin-top:calc(var(--u)*.5);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;word-break:break-all}
+
+/* 하루 한 장 */
+.d-top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--ink)}
+.d-top button{min-height:calc(var(--u)*10);min-width:calc(var(--u)*16);font-size:var(--t-body)}
+.d-top span{font-size:var(--t-nav)}
+.d-date{font-size:var(--t-lead);font-weight:800;letter-spacing:-.01em;padding-top:calc(var(--u)*3);line-height:1.1}
+.d-num{font-size:var(--t-nav);padding-top:calc(var(--u)*1)}
+.d-num b{font-size:var(--t-body);font-weight:800}
+.d-q{font-size:var(--t-nav);line-height:1.5;padding-top:calc(var(--u)*2.4)}
+.d-nav{margin-top:auto}
+.empty{padding-top:calc(var(--u)*8)}
+.empty p{font-size:var(--t-lead);font-weight:500;line-height:1.15}
+
+/* 설정: 라벨 열 + 값 열 */
+.set{padding-top:calc(var(--u)*3)}
+.kv{display:grid;grid-template-columns:32fr 68fr;align-items:center;min-height:calc(var(--u)*13);column-gap:calc(var(--u)*3)}
+.kv>span{font-size:var(--t-nav)}
+.kv .v{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*2);flex-wrap:wrap}
+.kv input[type=date]{border-bottom:2px solid var(--ink);min-height:calc(var(--u)*9);font-size:calc(var(--u)*3.8);font-weight:500}
+.kv small{display:block;font-size:var(--t-nav)}
+.act{min-height:calc(var(--u)*9.5);padding:0 calc(var(--u)*2.6);border:2px solid var(--ink);font-size:var(--t-body);text-align:center}
+.act:disabled{border-style:dashed}
+.set .switch{margin:0;border:2px solid var(--ink)}
+.set .go{margin-top:calc(var(--u)*5)}
+.note{font-size:var(--t-nav);margin-top:calc(var(--u)*1.6)}
+
+/* 포스터 */
+#poster{position:fixed;inset:0;background:var(--paper);display:none;flex-direction:column;padding:calc(var(--u)*3) var(--pad) calc(var(--u)*5)}
+body.poster #poster{display:flex}
+body.poster #app{display:none}
+#poster canvas{flex:1;min-height:0;width:100%;margin:calc(var(--u)*4) 0 calc(var(--u)*3)}
+#poster .q{font-size:var(--t-body);line-height:1.5;border-top:1px solid var(--ink);padding-top:calc(var(--u)*2)}
+
+/* 체크인 후 빈 공간을 오늘의 문장으로 채운다 */
+.q-mid{padding-top:calc(var(--u)*4.5);max-width:44em}
+.q-mid p{line-height:1.5}
+.q-mid cite{display:block;font-style:normal;font-size:var(--t-nav);margin-top:calc(var(--u)*.8)}
+
+/* ---------- 인쇄 (A4 세로) ---------- */
+#print{display:none}
+@page{size:A4 portrait;margin:12mm}
+@media print{
+  html,body{height:auto}
+  body{font-size:9.5pt;line-height:1.35}
+  #app,#poster{display:none!important}
+  #print{display:block}
+  .sheet{width:186mm;height:272mm;display:flex;flex-direction:column;overflow:hidden}
+  .p-top{display:flex;justify-content:space-between;font-size:8.5pt;padding-bottom:2mm;border-bottom:.3mm solid #000}
+  .p-top b{font-weight:500}
+  .p-head{display:flex;align-items:baseline;gap:5mm;padding:4mm 0 3mm}
+  .p-head .n{font-weight:800;font-size:22mm;line-height:.86;letter-spacing:-.025em}
+  .p-head .t{font-size:11pt;font-weight:500;line-height:1.2}
+  .p-body{flex:1;min-height:0;display:flex;gap:5mm}
+  .p-grid{flex:none}
+  .p-notes{flex:1;position:relative}
+  .p-dec{position:absolute;left:0;right:0}
+  .p-dec b{font-weight:800;font-size:10pt}
+  .p-dec span{font-size:8pt;margin-left:2mm}
+  .p-dec i{display:block;border-bottom:.25mm solid #000;height:5.6mm}
+  .p-legend{display:flex;gap:6mm;font-size:8pt;padding-top:2.5mm}
+  .p-legend i{display:inline-block;width:2.4mm;height:2.4mm;border:.25mm solid #000;margin-right:1.5mm;vertical-align:-.2mm}
+  .p-legend .f i{background:#000}
+  .p-legend .c i{border-width:.7mm}
+
+  .w-head{display:grid;grid-template-columns:51fr 49fr;column-gap:5mm;padding:4mm 0 3mm;border-bottom:.3mm solid #000}
+  .w-head .n{font-weight:800;font-size:19mm;line-height:.86;letter-spacing:-.025em}
+  .w-head .t{font-size:11pt;font-weight:500;margin-top:2mm}
+  .w-head .side p{font-size:9pt}
+  .w-head .side p+p{margin-top:1.2mm}
+  .w-head .q{margin-top:2.5mm !important;line-height:1.45}
+  .day{flex:1;display:grid;grid-template-columns:24mm 1fr;column-gap:4mm;border-bottom:.3mm solid #000;padding:2.2mm 0 1.6mm}
+  .day .dt b{display:block;font-size:15pt;font-weight:800;line-height:1}
+  .day .dt span{font-size:8pt}
+  .day .dt small{display:block;font-size:7.5pt;margin-top:1.5mm}
+  .day .rows{display:flex;flex-direction:column;justify-content:space-between}
+  .ln{display:flex;align-items:flex-end;gap:2mm;font-size:7.5pt;min-height:6.4mm}
+  .ln em{font-style:normal;flex:none;width:19mm}
+  .ln i{flex:1;border-bottom:.25mm solid #000;height:100%}
+  .bx{flex:none;display:inline-block;width:3.6mm;height:3.6mm;border:.3mm solid #000;margin-right:1.6mm;vertical-align:-.6mm}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top"><b>오늘 받은 하루</b><span id="m-no"></span><span id="m-date"></span></header>
+  <main id="view"></main>
+  <nav id="tabs">
+    <button data-tab="today">오늘</button>
+    <button data-tab="life">100년</button>
+    <button data-tab="archive">기록</button>
+    <button data-tab="settings">설정</button>
+  </nav>
+</div>
+<div id="poster"></div>
+<div id="print"></div>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+
+<script>
+"use strict";
+/* ---------- 데이터 ----------
+   state = {
+     v: 1,
+     settings: { birth: "YYYY-MM-DD" | "", mesoMode: "age" | "year", macroUnit: 0..3 },
+     days: { "YYYY-MM-DD": { alive?: true, thanks?: string, one?: string, oneDone?: true, relive?: string } }
+   }
+   하루는 새벽 4시에 바뀐다. 새벽 1시에 쓰는 밤 기록은 전날 것이다. */
+const KEY = "memento.v1";
+const DAY_START_HOUR = 4;
+const NIGHT_FROM_HOUR = 17;
+
+const QUOTES = [
+  ["오늘 눈을 떴다면 오늘 하루는 덤으로 받은 것이다. 아끼지 말고 써라.", "세네카"],
+  ["인생이 짧은 게 아니다. 우리가 그 많은 시간을 흘려보낼 뿐이다.", "세네카, 「인생의 짧음에 관하여」"],
+  ["지금 당장 떠날 수도 있는 사람처럼 행동하고 말하고 생각하라.", "마르쿠스 아우렐리우스"],
+  ["만 년을 살 것처럼 굴지 마라. 죽음은 늘 곁에 있다. 살아 있는 동안 선하게 살아라.", "마르쿠스 아우렐리우스"],
+  ["미루는 동안 인생은 지나간다.", "세네카"],
+  ["아침에 일어나기 싫다면 이렇게 생각하라. 나는 사람으로서 할 일을 하러 일어난다.", "마르쿠스 아우렐리우스"],
+  ["매일 밤 스스로에게 물어라. 오늘 무엇을 고쳤는가. 어떤 잘못을 이겨 냈는가.", "세네카"],
+  ["우리를 괴롭히는 것은 일 자체가 아니라 그 일에 대한 우리의 생각이다.", "에픽테토스"],
+  ["모든 것을 마지막인 것처럼 하라.", "마르쿠스 아우렐리우스"],
+  ["내일에 기대는 사람은 오늘을 잃는다.", "세네카"],
+  ["네가 잃을 수 있는 것은 지금 이 순간뿐이다. 가진 것도 지금뿐이기 때문이다.", "마르쿠스 아우렐리우스"],
+  ["얼마나 오래 사느냐가 아니라 얼마나 잘 사느냐가 중요하다.", "세네카"],
+  ["네 손에 달린 일과 달리지 않은 일을 구분하라. 그것이 평온의 시작이다.", "에픽테토스"],
+  ["하루를 한 번의 삶처럼 살아라.", "세네카"],
+  ["곧 너는 모든 것을 잊을 것이고, 곧 모든 것이 너를 잊을 것이다.", "마르쿠스 아우렐리우스"],
+  ["기다리는 것은 시간을 버리는 가장 큰 방법이다. 오늘을 내일에 저당 잡히지 마라.", "세네카"],
+  ["무엇이 되고 싶은지 스스로에게 먼저 말하라. 그리고 해야 할 일을 하라.", "에픽테토스"],
+  ["불평 대신 이렇게 말하라. 이 일을 견딜 힘이 나에게 있다.", "마르쿠스 아우렐리우스"],
+  ["죽음을 매일 눈앞에 두어라. 그러면 비루한 생각도, 지나친 욕심도 품지 않게 된다.", "에픽테토스"],
+  ["가장 바쁜 사람이 가장 적게 산다.", "세네카"],
+  ["좋은 사람이란 어떤 사람인지 토론하지 마라. 그런 사람이 되어라.", "마르쿠스 아우렐리우스"],
+  ["우리는 모든 것을 잃을 사람처럼 두려워하고, 영원히 살 사람처럼 원한다.", "세네카"],
+  ["지나간 날은 이미 죽음의 것이다.", "세네카"],
+  ["오늘 할 수 있는 선한 일을 내일로 넘기지 마라.", "마르쿠스 아우렐리우스"],
+  ["마음이 원하는 대로가 아니라 일이 일어나는 대로 받아들여라. 그러면 평온하다.", "에픽테토스"],
+  ["길게 사는 것이 아니라 충분히 사는 것을 목표로 삼아라.", "세네카"],
+  ["시간은 가장 귀하면서 가장 쉽게 낭비된다.", "세네카"],
+  ["네 삶의 모든 행동을 마지막 행동처럼 하라.", "마르쿠스 아우렐리우스"],
+  ["살아 있다는 것은 숨 쉬고, 생각하고, 기뻐하고, 사랑할 수 있다는 뜻이다.", "마르쿠스 아우렐리우스"],
+  ["오늘 아침에 눈을 떴다. 그것만으로 이미 충분히 시작할 이유가 있다.", "오늘 받은 하루"],
+];
+
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return parseState(JSON.parse(raw));
+  } catch (e) { console.error("저장된 데이터를 읽지 못했습니다", e); }
+  return { v: 1, settings: { birth: "", mesoMode: "age", macroUnit: 0 }, days: {} };
+}
+function parseState(o) {
+  if (!o || typeof o !== "object" || !o.settings || typeof o.days !== "object") throw new Error("형식이 맞지 않는 데이터입니다");
+  const s = o.settings;
+  return {
+    v: 1,
+    settings: {
+      birth: /^\d{4}-\d{2}-\d{2}$/.test(s.birth || "") ? s.birth : "",
+      mesoMode: s.mesoMode === "year" ? "year" : "age",
+      macroUnit: [0, 1, 2, 3].includes(s.macroUnit) ? s.macroUnit : 0,
+    },
+    days: o.days,
+  };
+}
+let state = load();
+const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+
+/* ---------- 날짜 계산 ---------- */
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const parseYmd = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const diffDays = (a, b) => Math.round((b - a) / 864e5);
+function logicalToday() {
+  const n = new Date(Date.now() - DAY_START_HOUR * 3600e3);
+  return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+}
+function saturdaysBetween(a, b) {
+  const n = diffDays(a, b);
+  const k = (6 - a.getDay() + 7) % 7;
+  return n > k ? Math.floor((n - 1 - k) / 7) + 1 : 0;
+}
+function ageOn(birth, d) {
+  let a = d.getFullYear() - birth.getFullYear();
+  if (d.getMonth() < birth.getMonth() || (d.getMonth() === birth.getMonth() && d.getDate() < birth.getDate())) a--;
+  return a;
+}
+function summersLeft(today, end) {
+  let n = 0;
+  for (let y = today.getFullYear(); y <= end.getFullYear(); y++) {
+    const sep1 = new Date(y, 8, 1);
+    if (sep1 > today && new Date(y, 5, 1) < end) n++;
+  }
+  return n;
+}
+const fmt = n => n.toLocaleString("ko-KR");
+const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
+const longDate = d => `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${WEEK[d.getDay()]}요일`;
+
+function lifeNumbers(today) {
+  const birth = parseYmd(state.settings.birth);
+  const end = new Date(birth.getFullYear() + 100, birth.getMonth(), birth.getDate());
+  const daysLeft = diffDays(today, end);
+  const lived = diffDays(birth, today);
+
+  let decade, chapterEnd;
+  if (state.settings.mesoMode === "age") {
+    decade = Math.floor(ageOn(birth, today) / 10) * 10;
+    chapterEnd = new Date(birth.getFullYear() + decade + 10, birth.getMonth(), birth.getDate());
+  } else {
+    decade = Math.floor((today.getFullYear() - birth.getFullYear()) / 10) * 10;
+    chapterEnd = new Date(birth.getFullYear() + decade + 10, 0, 1);
+  }
+
+  const y = today.getFullYear();
+  const yearLen = diffDays(new Date(y, 0, 1), new Date(y + 1, 0, 1));
+  const dayOfYear = diffDays(new Date(y, 0, 1), today) + 1;
+
+  return {
+    birth, end, lived, daysLeft,
+    macro: [
+      { n: daysLeft, unit: "100세까지 남은 날" },
+      { n: saturdaysBetween(today, end), unit: "남은 주말" },
+      { n: summersLeft(today, end), unit: "남은 여름" },
+      { n: daysLeft * 16, unit: "남은 깨어 있는 시간" },
+    ],
+    meso: { decade, days: diffDays(today, chapterEnd), weekends: saturdaysBetween(today, chapterEnd) },
+    micro: { left: diffDays(today, new Date(y, 11, 31)), pct: dayOfYear / yearLen * 100 },
+  };
+}
+
+function streakOf(today) {
+  let d = new Date(today);
+  if (!(state.days[ymd(d)] || {}).oneDone) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while ((state.days[ymd(d)] || {}).oneDone) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+const quoteOf = today => QUOTES[Math.floor(today.getTime() / 864e5 - today.getTimezoneOffset() / 1440) % QUOTES.length];
+const dayRec = key => state.days[key] || (state.days[key] = {});
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/* ---------- 화면 ---------- */
+const ui = { tab: "today", rite: null, page: 0, arch: "cal", month: null, day: null };
+const view = document.getElementById("view");
+const UNIT_SHORT = ["날", "주말", "여름", "시간"];
+
+/* 거대 숫자를 줄 폭에 꽉 맞춘다. 높이는 화면 높이의 maxVh를 넘지 않는다. */
+function fitMega(root = document) {
+  root.querySelectorAll(".mega").forEach(el => {
+    const span = el.querySelector("span");
+    span.style.fontSize = "100px";
+    const w = el.clientWidth / span.getBoundingClientRect().width * 100;
+    span.style.fontSize = `${Math.min(w, innerHeight * Number(el.dataset.maxVh || .22))}px`;
+  });
+}
+
+function render() {
+  const today = logicalToday();
+  const key = ymd(today);
+  document.getElementById("m-date").textContent = `${today.getMonth() + 1}월 ${today.getDate()}일 ${WEEK[today.getDay()]}요일`;
+  document.getElementById("m-no").textContent = state.settings.birth ? `${fmt(diffDays(parseYmd(state.settings.birth), today) + 1)}번째 날` : "";
+  document.querySelectorAll("#tabs button").forEach(b => {
+    if (b.dataset.tab === ui.tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+
+  if (!state.settings.birth && ui.tab !== "settings") {
+    view.innerHTML = `<div class="empty"><p>생년월일을 넣으면<br>남은 날을 셉니다.</p></div>
+      <div class="go-wrap"><button class="go" data-go="settings"><span>생년월일 넣기</span><span>→</span></button></div>`;
+    return;
+  }
+  ({ today: renderToday, life: renderLife, archive: renderArchive, settings: renderSettings })[ui.tab](today, key);
+  fitMega(view);
+}
+
+function renderToday(today, key) {
+  const L = lifeNumbers(today);
+  const rec = state.days[key] || {};
+  const [q, who] = quoteOf(today);
+
+  if (!rec.alive) {
+    view.innerHTML = `<div class="gate"><div class="mega" data-max-vh=".24"><span>??,???</span></div>
+      <div class="duo">
+        <p class="lead">오늘도<br>살아남았습니까?</p>
+        <div class="side"><p class="q">${esc(q)}</p><p>${esc(who)}</p></div>
+      </div></div>
+      <div class="go-wrap"><button class="go" data-act="alive"><span>오늘도 안 죽고 눈을 떴다</span><span>✓</span></button></div>`;
+    return;
+  }
+
+  const u = state.settings.macroUnit;
+  const m = L.macro[u];
+  const night = ui.rite ? ui.rite === "night" : new Date().getHours() >= NIGHT_FROM_HOUR || new Date().getHours() < DAY_START_HOUR;
+  const streak = streakOf(today);
+
+  const fields = night
+    ? `<div class="field"><label>아침에 정한 한 가지</label>
+         <button class="check" data-act="done" aria-pressed="${!!rec.oneDone}"><span class="box">${rec.oneDone ? "✓" : ""}</span>
+         <span class="what">${rec.one ? esc(rec.one) : "아침에 정한 것이 없습니다"}</span></button></div>
+       <div class="field"><label for="f-relive">오늘 다시 살고 싶은 순간 하나</label>
+         <input id="f-relive" data-field="relive" value="${esc(rec.relive || "")}" placeholder="한 줄. 음성 입력도 됩니다" autocomplete="off" enterkeyhint="done"></div>`
+    : `<div class="field"><label for="f-thanks">살아 있어서 고마운 것 하나</label>
+         <input id="f-thanks" data-field="thanks" value="${esc(rec.thanks || "")}" placeholder="한 줄. 음성 입력도 됩니다" autocomplete="off" enterkeyhint="next"></div>
+       <div class="field"><label for="f-one">오늘이 마지막이라면 할 단 한 가지</label>
+         <input id="f-one" data-field="one" value="${esc(rec.one || "")}" placeholder="미루면 가장 아쉬울 일" autocomplete="off" enterkeyhint="done"></div>`;
+
+  view.innerHTML = `<button class="mega mega-btn" data-act="unit" aria-label="다음 단위로"><span>${fmt(m.n)}</span></button>
+    <div class="duo">
+      <p class="lead">${m.unit.replace("100세까지 ", "100세까지<br>")}</p>
+      <div class="side">
+        <div class="units">${UNIT_SHORT.map((s, i) => `<button data-unit="${i}" aria-pressed="${i === u}">${s}</button>`).join("")}</div>
+        <p>남은 ${L.meso.decade}대 ${fmt(L.meso.days)}일, 주말 ${fmt(L.meso.weekends)}번</p>
+        <p>${today.getFullYear()}년 D-${L.micro.left}, ${L.micro.pct.toFixed(1)}% 지남</p>
+      </div>
+    </div>
+    <blockquote class="q-mid"><p>${esc(q)}</p><cite>${esc(who)}</cite></blockquote>
+    <section class="sec">
+      <div class="sec-head"><h2>${night ? "밤" : "아침"}<small>연속 ${streak}일 해냄</small></h2>
+        <div class="switch"><button data-rite="morning" aria-pressed="${!night}">아침</button><button data-rite="night" aria-pressed="${night}">밤</button></div></div>
+      ${fields}
+    </section>`;
+}
+
+function renderLife(today) {
+  const L = lifeNumbers(today);
+  view.innerHTML = `<div class="stats">${L.macro.map(m => `<div><b>${fmt(m.n)}</b><span>${m.unit.replace("100세까지 ", "")}</span></div>`).join("")}</div>
+    <div class="grid-wrap"><canvas id="grid"></canvas>
+    <div class="legend"><span class="p"><i></i>지나간 주</span><span class="c"><i></i>이번 주</span><span class="r"><i></i>기록 있는 주</span></div></div>`;
+  drawGrid(document.getElementById("grid"), today, true);
+}
+
+/* 100줄 × 52칸. 줄 = 나이, 칸 = 그 나이 생일부터 몇 번째 주.
+   e-ink 빠른 모드는 흑백 두 단계뿐이라, 모든 칸과 선을 기기 픽셀 정수에 맞춰 회색 가장자리를 없앤다. */
+function weekStates(today) {
+  const birth = parseYmd(state.settings.birth);
+  const rec = new Set();
+  for (const k of Object.keys(state.days)) {
+    const v = state.days[k];
+    if (v.thanks || v.one || v.relive) rec.add(weekIndex(birth, parseYmd(k)));
+  }
+  return { now: weekIndex(birth, today), rec };
+}
+function drawGrid(cv, today, labels) {
+  const { now, rec } = weekStates(today);
+  const dpr = window.devicePixelRatio || 1;
+  cv.style.width = cv.style.height = "";
+  const r = cv.getBoundingClientRect();
+  const W = Math.floor(r.width * dpr), H = Math.floor(r.height * dpr);
+  cv.width = W; cv.height = H;
+  cv.style.width = `${W / dpr}px`; cv.style.height = `${H / dpr}px`;
+  const g = cv.getContext("2d");
+  g.imageSmoothingEnabled = false;
+  g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+
+  const lab = labels ? Math.round(Math.min(W * .07, 30 * dpr)) : 0;
+  const gap = Math.max(2, Math.round(3 * dpr));
+  const cell = Math.max(2, Math.floor(Math.min((W - lab) / 52, (H - gap * 9) / 100)));
+  const sq = cell - Math.max(1, Math.round(cell * .2));
+  const line = Math.max(1, Math.round(sq * .14));
+  const thick = Math.max(2, Math.round(sq * .3));
+  const x0 = labels ? lab : Math.floor((W - cell * 52) / 2);
+  const y0 = Math.floor((H - (cell * 100 + gap * 9)) / 2);
+  const box = (x, y, w) => { g.fillStyle = "#000"; g.fillRect(x, y, sq, sq); g.fillStyle = "#fff"; g.fillRect(x + w, y + w, sq - 2 * w, sq - 2 * w); };
+
+  for (let a = 0; a < 100; a++) {
+    const y = y0 + a * cell + Math.floor(a / 10) * gap;
+    for (let w = 0; w < 52; w++) {
+      const x = x0 + w * cell, idx = a * 52 + w;
+      if (idx < now) {
+        g.fillStyle = "#000"; g.fillRect(x, y, sq, sq);
+        if (rec.has(idx) && sq >= 5) { const k = Math.round(sq / 3); g.fillStyle = "#fff"; g.fillRect(x + k, y + k, sq - 2 * k, sq - 2 * k); }
+      } else if (idx === now) {
+        box(x, y, thick);
+      } else {
+        box(x, y, line);
+      }
+    }
+    if (labels && a % 10 === 0) {
+      g.fillStyle = "#000";
+      g.font = `500 ${Math.round(Math.min(cell * 3, 13 * dpr))}px ${getComputedStyle(document.body).fontFamily}`;
+      g.textBaseline = "top"; g.textAlign = "left";
+      g.fillText(String(a), 0, y);
+    }
+  }
+}
+function weekIndex(birth, d) {
+  const a = ageOn(birth, d);
+  const bd = new Date(birth.getFullYear() + a, birth.getMonth(), birth.getDate());
+  return a * 52 + Math.min(51, Math.floor(diffDays(bd, d) / 7));
+}
+
+/* ---------- 기록 ----------
+   달력(비리얼 메모리처럼 한 달), 목록, 하루 한 장. 지난 날도 하루 한 장에서 고칠 수 있다. */
+const TEXT_FIELDS = ["thanks", "one", "relive"];
+const hasText = v => !!v && TEXT_FIELDS.some(f => v[f]);
+const firstText = v => v.one || v.thanks || v.relive;
+const doneText = v => v.one ? (v.oneDone ? "해냄" : "못 함") : "";
+const ym = d => ymd(d).slice(0, 7);
+const addMonths = (s, n) => { const [y, m] = s.split("-").map(Number); return ym(new Date(y, m - 1 + n, 1)); };
+
+function renderArchive(today, key) {
+  if (ui.day) { renderDay(today, ui.day); return; }
+  const head = left => `<div class="a-head">${left}
+    <div class="switch"><button data-arch="cal" aria-pressed="${ui.arch === "cal"}">달력</button><button data-arch="list" aria-pressed="${ui.arch === "list"}">목록</button></div></div>`;
+  if (ui.arch === "list") renderList(head); else renderCalendar(today, key, head);
+}
+
+/* 1년 전, 2년 전 … 오늘과 한 달 전 오늘. 기록이 있는 날만, 최대 두 줄. */
+function onThisDay(today) {
+  const out = [];
+  const pick = (label, d) => {
+    const v = state.days[ymd(d)];
+    if (d.getDate() === today.getDate() && hasText(v)) out.push({ label, k: ymd(d), v });
+  };
+  const by = Number(state.settings.birth.slice(0, 4));
+  for (let i = 1; today.getFullYear() - i >= by; i++) pick(`${i}년 전 오늘`, new Date(today.getFullYear() - i, today.getMonth(), today.getDate()));
+  pick("한 달 전 오늘", new Date(today.getFullYear(), today.getMonth() - 1, today.getDate()));
+  return out.slice(0, 2);
+}
+
+function renderCalendar(today, key, head) {
+  const cur = ym(today);
+  const first = Object.keys(state.days).filter(k => hasText(state.days[k]) || state.days[k].alive).sort()[0];
+  const min = first && first.slice(0, 7) < cur ? first.slice(0, 7) : cur;
+  if (!ui.month || ui.month > cur || ui.month < min) ui.month = cur;
+  const [y, m] = ui.month.split("-").map(Number);
+  const n = new Date(y, m, 0).getDate();
+  let cells = "<span></span>".repeat((new Date(y, m - 1, 1).getDay() + 6) % 7);
+  const sum = { rec: 0, done: 0, run: 0, best: 0 };
+  for (let d = 1; d <= n; d++) {
+    const k = ymd(new Date(y, m - 1, d));
+    const v = state.days[k] || {};
+    const rec = hasText(v);
+    if (rec) sum.rec++;
+    if (v.oneDone) { sum.done++; sum.run++; sum.best = Math.max(sum.best, sum.run); } else sum.run = 0;
+    const cls = [k === key && "today", rec ? "rec" : v.alive && "alive"].filter(Boolean).join(" ");
+    cells += `<button data-day="${k}" class="${cls}" aria-label="${m}월 ${d}일${rec ? `, ${esc(firstText(v))}` : ""}" ${k > key ? "disabled" : ""}><span class="n">${d}${v.oneDone ? " ✓" : ""}</span>${rec ? `<span class="s">${esc(firstText(v))}</span>` : ""}</button>`;
+  }
+  const otd = onThisDay(today);
+  view.innerHTML = `${head(`<div class="mnav"><button data-month="-1" aria-label="이전 달" ${ui.month <= min ? "disabled" : ""}>←</button><h2>${y}년 ${m}월</h2><button data-month="1" aria-label="다음 달" ${ui.month >= cur ? "disabled" : ""}>→</button></div>`)}
+    <p class="a-sum">기록 ${sum.rec}일 · 해냄 ${sum.done}일 · 최장 연속 ${sum.best}일</p>
+    ${otd.length ? `<div class="otd">${otd.map(o => `<button data-day="${o.k}"><span>${o.label}</span><b>${esc(firstText(o.v))}</b><span>${doneText(o.v)}</span></button>`).join("")}</div>` : ""}
+    <div class="cal"><div class="wk">${["월", "화", "수", "목", "금", "토", "일"].map(w => `<span>${w}</span>`).join("")}</div><div class="days">${cells}</div></div>`;
+}
+
+const PER_PAGE = 5;
+function renderList(head) {
+  const keys = Object.keys(state.days).filter(k => hasText(state.days[k])).sort().reverse();
+  const top = head(`<div class="mnav"><h2>기록 ${fmt(keys.length)}일</h2></div>`);
+  if (!keys.length) { view.innerHTML = `${top}<div class="empty"><p>아직 남긴<br>기록이 없습니다.</p></div>`; return; }
+  const pages = Math.ceil(keys.length / PER_PAGE);
+  ui.page = Math.min(ui.page, pages - 1);
+  const items = keys.slice(ui.page * PER_PAGE, ui.page * PER_PAGE + PER_PAGE).map(k => {
+    const v = state.days[k];
+    const d = parseYmd(k);
+    const more = [v.thanks && `고마움 ${esc(v.thanks)}`, v.relive && `다시 살 순간 ${esc(v.relive)}`].filter(Boolean).join("<br>");
+    return `<button class="entry" data-day="${k}">
+      <span class="row"><span class="d">${d.getFullYear() === new Date().getFullYear() ? "" : `${String(d.getFullYear()).slice(2)}.`}${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")} ${WEEK[d.getDay()]}</span>
+        <span class="one">${v.one ? esc(v.one) : "정한 일 없음"}</span><span class="lead-line"></span>
+        <span class="st">${doneText(v)}</span></span>
+      ${more ? `<span class="more">${more}</span>` : ""}</button>`;
+  }).join("");
+  view.innerHTML = `${top}<div class="arch">${items}</div>
+    <div class="pager"><button data-page="1" ${ui.page >= pages - 1 ? "disabled" : ""}>← 이전</button>
+    <span>${ui.page + 1} / ${pages}</span><button data-page="-1" ${ui.page === 0 ? "disabled" : ""}>다음 →</button></div>`;
+}
+
+function renderDay(today, k) {
+  const d = parseYmd(k);
+  const v = state.days[k] || {};
+  const [q, who] = quoteOf(d);
+  const shift = n => { const x = new Date(d); x.setDate(d.getDate() + n); return ymd(x); };
+  const input = (f, label) => `<div class="field"><label for="f-${f}">${label}</label>
+    <input id="f-${f}" data-field="${f}" data-day="${k}" value="${esc(v[f] || "")}" placeholder="비어 있음" autocomplete="off" enterkeyhint="next"></div>`;
+  view.innerHTML = `<div class="d-top"><button data-back>← ${d.getMonth() + 1}월 ${ui.arch === "list" ? "목록" : "달력"}</button><span>${v.alive ? "눈을 뜬 날" : ""}</span></div>
+    <h2 class="d-date">${longDate(d)}</h2>
+    <p class="d-num">그날 100세까지 남은 날 <b>${fmt(lifeNumbers(d).daysLeft)}</b></p>
+    ${input("thanks", "살아 있어서 고마운 것")}
+    ${input("one", "단 한 가지")}
+    <div class="field"><button class="check" data-act="done" data-day="${k}" aria-pressed="${!!v.oneDone}"><span class="box">${v.oneDone ? "✓" : ""}</span><span class="what">${v.oneDone ? "해냄" : "못 함"}</span></button></div>
+    ${input("relive", "다시 살고 싶은 순간")}
+    <p class="d-q">${esc(q)} ${esc(who)}</p>
+    <div class="pager d-nav"><button data-day="${shift(-1)}" ${shift(-1) < state.settings.birth ? "disabled" : ""}>← 전날</button><span></span><button data-day="${shift(1)}" ${shift(1) > ymd(today) ? "disabled" : ""}>다음 날 →</button></div>`;
+}
+
+function renderSettings(today, key) {
+  const s = state.settings;
+  const alive = (state.days[key] || {}).alive;
+  view.innerHTML = `<div class="set">
+    <div class="kv"><span>생년월일</span><div class="v"><input type="date" id="f-birth" value="${s.birth}" max="${key}"></div></div>
+    <div class="kv"><span>연령대 기준</span><div class="v">
+      <div class="switch"><button data-meso="age" aria-pressed="${s.mesoMode === "age"}">만 나이</button><button data-meso="year" aria-pressed="${s.mesoMode === "year"}">연 나이</button></div>
+      <small>${s.mesoMode === "age" ? "생일에 나이가 바뀝니다" : "1월 1일에 바뀝니다"}</small></div></div>
+    <div class="kv"><span>오늘 체크인</span><div class="v"><span>${alive ? "확인함" : "아직 안 함"}</span>
+      <button class="act" data-act="unalive" ${alive ? "" : "disabled"}>체크 취소</button></div></div>
+    <div class="kv"><span>백업</span><div class="v"><span>${Object.keys(state.days).length}일치</span>
+      <span><button class="act" data-act="export">내보내기</button> <button class="act" data-act="import">불러오기</button></span></div></div>
+    <div class="kv"><span>종이로 인쇄</span><div class="v"><span>
+      <button class="act" data-act="print-grid">100년 격자</button> <button class="act" data-act="print-week" data-offset="0">이번 주</button> <button class="act" data-act="print-week" data-offset="1">다음 주</button></span></div></div>
+    <button class="go" data-act="poster"><span>대기화면 포스터</span><span>→</span></button>
+    <p class="note">포스터에서 스크린샷을 찍어 잠금화면으로 쓰세요. 아무 곳이나 누르면 돌아옵니다.</p>
+  </div>`;
+}
+
+function renderPoster() {
+  const today = logicalToday();
+  const L = lifeNumbers(today);
+  const [q, who] = quoteOf(today);
+  const p = document.getElementById("poster");
+  p.innerHTML = `<header class="top"><b>오늘 받은 하루</b><span>${longDate(today)}</span></header>
+    <div class="mega" data-max-vh=".2"><span>${fmt(L.daysLeft)}</span></div>
+    <div class="duo"><p class="lead">100세까지<br>남은 날</p>
+      <div class="side"><p>남은 ${L.meso.decade}대 ${fmt(L.meso.days)}일</p><p>${today.getFullYear()}년 D-${L.micro.left}</p></div></div>
+    <canvas id="p-grid"></canvas><p class="q">${esc(q)}<br>${esc(who)}</p>`;
+  document.body.classList.add("poster");
+  fitMega(p);
+  drawGrid(document.getElementById("p-grid"), today, false);
+}
+
+/* ---------- 입력 ---------- */
+document.getElementById("tabs").addEventListener("click", e => {
+  const b = e.target.closest("button[data-tab]");
+  if (b) { ui.tab = b.dataset.tab; ui.page = 0; ui.day = null; render(); }
+});
+document.getElementById("poster").addEventListener("click", () => { document.body.classList.remove("poster"); render(); });
+
+view.addEventListener("click", e => {
+  const t = e.target.closest("button");
+  if (!t) return;
+  const key = ymd(logicalToday());
+  if (t.dataset.go) { ui.tab = t.dataset.go; render(); return; }
+  if (t.dataset.rite) { ui.rite = t.dataset.rite; render(); return; }
+  if (t.dataset.meso) { state.settings.mesoMode = t.dataset.meso; save(); render(); return; }
+  if (t.dataset.page) { ui.page += Number(t.dataset.page); render(); return; }
+  if (t.dataset.unit) { state.settings.macroUnit = Number(t.dataset.unit); save(); render(); return; }
+  if (t.dataset.arch) { ui.arch = t.dataset.arch; ui.page = 0; render(); return; }
+  if (t.dataset.month) { ui.month = addMonths(ui.month, Number(t.dataset.month)); render(); return; }
+  if (t.hasAttribute("data-back")) { ui.month = ui.day.slice(0, 7); ui.day = null; render(); return; }
+  if (t.dataset.day && !t.dataset.act) { ui.day = t.dataset.day; render(); return; }
+  switch (t.dataset.act) {
+    case "alive": dayRec(key).alive = true; break;
+    case "unalive": delete dayRec(key).alive; break;
+    case "unit": state.settings.macroUnit = (state.settings.macroUnit + 1) % 4; break;
+    case "done": { const r = dayRec(t.dataset.day || key); r.oneDone ? delete r.oneDone : (r.oneDone = true); break; }
+    case "export": exportJson(); return;
+    case "import": document.getElementById("importFile").click(); return;
+    case "poster": renderPoster(); return;
+    case "print-grid": printGrid(); return;
+    case "print-week": printWeek(Number(t.dataset.offset)); return;
+    default: return;
+  }
+  save(); render();
+});
+
+view.addEventListener("input", e => {
+  const f = e.target.dataset.field;
+  if (!f) return;
+  const r = dayRec(e.target.dataset.day || ymd(logicalToday()));
+  const v = e.target.value.trim();
+  v ? (r[f] = v) : delete r[f];
+  save();
+});
+view.addEventListener("change", e => {
+  if (e.target.id === "f-birth") { state.settings.birth = e.target.value; save(); render(); }
+});
+view.addEventListener("keydown", e => {
+  if (e.key !== "Enter" || !e.target.dataset.field) return;
+  const inputs = [...view.querySelectorAll("input[data-field]")];
+  const next = inputs[inputs.indexOf(e.target) + 1];
+  next ? next.focus() : e.target.blur();
+});
+
+/* 두 기기(BOOX, iPhone)의 기록을 합친다. 칸마다 내용이 있는 쪽을 살리고, 둘 다 있으면 불러온 쪽. */
+const DAY_FLAGS = ["alive", "oneDone"];
+function mergeDays(base, incoming) {
+  const days = { ...base };
+  let added = 0, merged = 0;
+  for (const [k, v] of Object.entries(incoming)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !v || typeof v !== "object") continue;
+    const got = {};
+    for (const f of TEXT_FIELDS) if (typeof v[f] === "string" && v[f].trim()) got[f] = v[f].trim();
+    for (const f of DAY_FLAGS) if (v[f] === true) got[f] = true;
+    if (!Object.keys(got).length) continue;
+    days[k] && Object.keys(days[k]).length ? merged++ : added++;
+    days[k] = { ...days[k], ...got };
+  }
+  return { days, added, merged };
+}
+
+function exportJson() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `memento-${ymd(logicalToday())}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+document.getElementById("importFile").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  try {
+    const inc = parseState(JSON.parse(await file.text()));
+    const m = mergeDays(state.days, inc.days);
+    if (!confirm(`기록을 합칩니다. 새로 생기는 날 ${m.added}일, 겹치는 날 ${m.merged}일.
+겹치는 날은 칸마다 내용이 있는 쪽을 살리고, 둘 다 있으면 불러온 쪽을 씁니다. 계속할까요?`)) return;
+    state.days = m.days;
+    if (!state.settings.birth) state.settings = inc.settings;
+    save(); render();
+  } catch (err) { alert(`불러오지 못했습니다: ${err.message}`); }
+});
+
+/* ---------- 인쇄 ----------
+   화면에는 숨겨 둔 #print에 A4 한 장을 그리고 브라우저 인쇄 창을 연다. 숫자는 인쇄하는 날 기준이다. */
+const printRoot = document.getElementById("print");
+window.addEventListener("afterprint", () => { printRoot.innerHTML = ""; });
+const mmDate = d => `${d.getMonth() + 1}.${String(d.getDate()).padStart(2, "0")}`;
+
+/* 지난 주는 채우고, 이번 주는 굵은 테두리, 남은 주는 빈 칸. 펜으로 매주 한 칸씩 칠한다. */
+function gridSvg(today, cell, gap, label) {
+  const { now } = weekStates(today);
+  const sq = cell * .78, ln = .18, th = .45;
+  const W = label + cell * 52, H = cell * 100 + gap * 9;
+  let out = "";
+  for (let a = 0; a < 100; a++) {
+    const y = (a * cell + Math.floor(a / 10) * gap).toFixed(2);
+    if (a % 10 === 0) out += `<text x="0" y="${(+y + sq).toFixed(2)}" font-size="${(cell * 1.15).toFixed(2)}" font-weight="500">${a}</text>`;
+    for (let w = 0; w < 52; w++) {
+      const x = (label + w * cell).toFixed(2), idx = a * 52 + w;
+      if (idx < now) out += `<rect x="${x}" y="${y}" width="${sq}" height="${sq}"/>`;
+      else {
+        const sw = idx === now ? th : ln;
+        out += `<rect x="${(+x + sw / 2).toFixed(2)}" y="${(+y + sw / 2).toFixed(2)}" width="${(sq - sw).toFixed(2)}" height="${(sq - sw).toFixed(2)}" fill="none" stroke="#000" stroke-width="${sw}"/>`;
+      }
+    }
+  }
+  return { svg: `<svg class="p-grid" width="${W}mm" height="${H}mm" viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges" font-family="Archivo, Pretendard Variable, sans-serif">${out}</svg>`, W, H };
+}
+
+function printGrid() {
+  const today = logicalToday();
+  const L = lifeNumbers(today);
+  const birth = L.birth;
+  const cell = 2.15, gap = 1.2, label = 5;
+  const { svg, H } = gridSvg(today, cell, gap, label);
+  const decs = Array.from({ length: 10 }, (_, i) => {
+    const top = (i * 10 * cell + i * gap).toFixed(2);
+    return `<div class="p-dec" style="top:${top}mm"><b>${i * 10}대</b><span>${birth.getFullYear() + i * 10}-${birth.getFullYear() + i * 10 + 9}</span><i></i><i></i><i></i></div>`;
+  }).join("");
+  printRoot.innerHTML = `<section class="sheet">
+    <div class="p-top"><b>오늘 받은 하루 · 100년, 5,200주</b><span>${birth.getFullYear()}.${mmDate(birth)} 생 · ${today.getFullYear()}.${mmDate(today)} 인쇄</span></div>
+    <div class="p-head"><span class="n">${fmt(L.daysLeft)}</span><span class="t">100세까지 남은 날<br>지난 주 ${fmt(weekStates(today).now)}칸은 채워져 있습니다</span></div>
+    <div class="p-body">${svg}<div class="p-notes" style="height:${H}mm">${decs}</div></div>
+    <div class="p-legend"><span class="f"><i></i>지나간 주</span><span class="c"><i></i>이번 주</span><span><i></i>남은 주. 한 주가 지나면 한 칸씩 칠합니다</span></div>
+  </section>`;
+  window.print();
+}
+
+function printWeek(offset) {
+  const today = logicalToday();
+  const mon = new Date(today);
+  mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7 + offset * 7);
+  const sun = new Date(mon); sun.setDate(sun.getDate() + 6);
+  const L = lifeNumbers(mon);
+  const [q, who] = quoteOf(mon);
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(mon); d.setDate(d.getDate() + i);
+    const left = diffDays(d, L.end);
+    return `<div class="day">
+      <div class="dt"><b>${mmDate(d)}</b><span>${WEEK[d.getDay()]}요일</span><small>D-${fmt(left)}</small></div>
+      <div class="rows">
+        <div class="ln"><em><span class="bx"></span>눈을 떴다</em></div>
+        <div class="ln"><em>고마운 것</em><i></i></div>
+        <div class="ln"><em><span class="bx"></span>단 한 가지</em><i></i></div>
+        <div class="ln"><em>다시 살 순간</em><i></i></div>
+      </div></div>`;
+  }).join("");
+  printRoot.innerHTML = `<section class="sheet">
+    <div class="p-top"><b>오늘 받은 하루 · 주간 기록지</b><span>${mon.getFullYear()}.${mmDate(mon)} 월 - ${mmDate(sun)} 일</span></div>
+    <div class="w-head"><div><p class="n">${fmt(L.daysLeft)}</p><p class="t">이번 주 월요일, 100세까지 남은 날</p></div>
+      <div class="side"><p>남은 ${L.meso.decade}대 ${fmt(L.meso.days)}일, 주말 ${fmt(L.meso.weekends)}번</p><p>${mon.getFullYear()}년 D-${L.micro.left}, ${L.micro.pct.toFixed(1)}% 지남</p>
+        <p class="q">${esc(q)}<br>${esc(who)}</p></div></div>
+    ${days}
+  </section>`;
+  window.print();
+}
+
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !document.body.classList.contains("poster")) render(); });
+window.addEventListener("resize", () => {
+  if (document.activeElement?.dataset?.field) return;
+  if (document.body.classList.contains("poster")) renderPoster(); else render();
+});
+render();
+if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(err => console.error("오프라인 준비에 실패했습니다", err));
+navigator.storage?.persist?.();
+document.fonts.ready.then(() => { if (!document.body.classList.contains("poster")) render(); });
+</script>
+</body>
+</html>
