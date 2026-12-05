@@ -1,7 +1,7 @@
 -- 오늘 받은 하루: 계정과 동기화 스키마.
 -- Supabase 대시보드 SQL Editor에 통째로 붙여 넣고 한 번 실행한다. 다시 실행해도 안전하다.
 --
--- 항목(entry) 하나 = 하루(d:YYYY-MM-DD), 이달의 프로젝트(m:YYYY-MM), 설정(s).
+-- 항목(entry) 하나 = 하루(d:YYYY-MM-DD), 이달 목표(m:YYYY-MM), 올해 목표(y:YYYY), 이번 주 목표(w:월요일 YYYY-MM-DD), 설정(s).
 -- data = { "v": {칸: 값 | null}, "t": {칸: 밀리초} }. 칸마다 더 늦게 고친 쪽이 이기고, null은 지운 칸이다.
 -- 서버는 칸 이름과 시각만 비교하고 값은 해석하지 않는다(나중에 값을 암호화해도 그대로 동작).
 
@@ -33,7 +33,7 @@ $$;
 
 create table if not exists public.entries (
   user_id uuid not null references auth.users (id) on delete cascade,
-  key text not null check (key ~ '^(d:\d{4}-\d{2}-\d{2}|m:\d{4}-\d{2}|s)$'),
+  key text not null check (key ~ '^(d:\d{4}-\d{2}-\d{2}|m:\d{4}-\d{2}|y:\d{4}|w:\d{4}-\d{2}-\d{2}|s)$'),
   data jsonb not null default '{"v": {}, "t": {}}',
   updated_at timestamptz not null default clock_timestamp(),
   primary key (user_id, key),
@@ -73,7 +73,7 @@ begin
 
   for it in select value from jsonb_array_elements(items) loop
     k := it ->> 'key';
-    if k is null or k !~ '^(d:\d{4}-\d{2}-\d{2}|m:\d{4}-\d{2}|s)$'
+    if k is null or k !~ '^(d:\d{4}-\d{2}-\d{2}|m:\d{4}-\d{2}|y:\d{4}|w:\d{4}-\d{2}-\d{2}|s)$'
        or jsonb_typeof(it -> 't') is distinct from 'object'
        or jsonb_typeof(it -> 'v') is distinct from 'object' then
       raise exception 'bad entry %', left(coalesce(k, '?'), 40) using errcode = '22023';

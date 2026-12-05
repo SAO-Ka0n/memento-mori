@@ -84,10 +84,26 @@ main{overflow:hidden;display:flex;flex-direction:column;min-height:0}
 .go-wrap{margin-top:auto;padding-bottom:calc(var(--u)*3.4)}
 
 /* 아래 탭 */
-nav{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--ink);margin:0 calc(var(--pad)*-1);padding:0 var(--pad) env(safe-area-inset-bottom)}
+nav{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--ink);margin:0 calc(var(--pad)*-1);padding:0 var(--pad) env(safe-area-inset-bottom)}
 nav button{min-height:calc(var(--u)*12.5);font-size:var(--t-body)}
 nav button{text-align:center}
 nav button[aria-current="page"]{background:var(--ink);color:var(--paper);font-weight:800}
+
+/* 목표: 비전 → 올해 → 이달 → 이번 주 */
+.g-top{display:block;width:100%;padding:calc(var(--u)*2.4) 0 calc(var(--u)*.4)}
+.g-top small{display:block;font-size:var(--t-nav)}
+.g-top span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:calc(var(--u)*3.8);font-weight:500;line-height:1.3}
+.g-sec{padding-top:calc(var(--u)*2.4)}
+.g-row{display:flex;align-items:center;gap:calc(var(--u)*2.2);border-bottom:2px solid var(--ink)}
+.g-row .box{flex:none;width:calc(var(--u)*5.4);height:calc(var(--u)*5.4);border:2px solid var(--ink);display:grid;place-items:center;font-weight:800}
+.g-row .box[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.g-row .box:disabled{border-style:dashed;cursor:default}
+.g-row input{flex:1;min-width:0;min-height:calc(var(--u)*7.6);font-size:calc(var(--u)*3.6);font-weight:500}
+.g-row input::placeholder{color:var(--ink);opacity:1;font-weight:400;font-size:var(--t-body)}
+.g-for{display:flex;align-items:center;gap:calc(var(--u)*2);width:100%;min-height:calc(var(--u)*7.4)}
+.g-for small{flex:none;font-size:var(--t-nav)}
+.g-for b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.g-for i{flex:none;font-style:normal;font-weight:800}
 
 /* 100년 */
 .stats{display:grid;grid-template-columns:repeat(2,1fr);row-gap:calc(var(--u)*2.4);column-gap:calc(var(--u)*3);padding-top:calc(var(--u)*3)}
@@ -231,6 +247,7 @@ body.poster #app{display:none}
   <main id="view"></main>
   <nav id="tabs">
     <button data-tab="today">오늘</button>
+    <button data-tab="goals">목표</button>
     <button data-tab="life">100년</button>
     <button data-tab="archive">기록</button>
     <button data-tab="settings">설정</button>
@@ -246,7 +263,9 @@ body.poster #app{display:none}
    state = {
      v: 1,
      settings: { birth: "YYYY-MM-DD" | "", mesoMode: "age" | "year", macroUnit: 0..3 },
-     days: { "YYYY-MM-DD": { alive?: true, thanks?: string, one?: string, oneDone?: true, relive?: string } }
+     days: { "YYYY-MM-DD": { alive?: true, thanks?: string, one?: string, oneDone?: true, oneFor?: 1..3, relive?: string } },
+     months: { "YYYY-MM": { project?, g2?, g3?, x1?..x3? } }, years: { "YYYY": { g1?..g3?, x1?..x3? } },
+     weeks: { 월요일 "YYYY-MM-DD": { g1?..g3?, x1?..x3? } }, t: 칸별 고친 시각
    }
    하루는 새벽 4시에 바뀐다. 새벽 1시에 쓰는 밤 기록은 전날 것이다. */
 const KEY = "memento.v1";
@@ -292,13 +311,17 @@ function load() {
     const raw = localStorage.getItem(KEY);
     if (raw) return parseState(JSON.parse(raw));
   } catch (e) { console.error("저장된 데이터를 읽지 못했습니다", e); }
-  return { v: 1, settings: { ...SETTING_DEFAULTS }, days: {}, months: {}, t: {} };
+  return { v: 1, settings: { ...SETTING_DEFAULTS }, days: {}, months: {}, years: {}, weeks: {}, t: {} };
 }
 function parseState(o) {
   if (!o || typeof o !== "object" || !o.settings || typeof o.days !== "object") throw new Error("형식이 맞지 않는 데이터입니다");
   const s = o.settings;
   const str = x => typeof x === "string" ? x.trim() : "";
-  const months = o.months && typeof o.months === "object" ? o.months : {};
+  /* 달·해·주 목표는 칸 규칙(CLEAN)으로 걸러 담는다. */
+  const bag = (x, re, kind) => Object.fromEntries(Object.entries(x && typeof x === "object" ? x : {})
+    .filter(([k, v]) => re.test(k) && v && typeof v === "object")
+    .map(([k, v]) => [k, Object.fromEntries(Object.entries(ENTRY_FIELDS[kind]).map(([f, ty]) => [f, CLEAN[ty](v[f])]).filter(([, c]) => c !== null))])
+    .filter(([, v]) => Object.keys(v).length));
   return {
     v: 1,
     settings: {
@@ -309,9 +332,9 @@ function parseState(o) {
       vision: str(s.vision),
     },
     days: o.days,
-    months: Object.fromEntries(Object.entries(months)
-      .filter(([k, v]) => /^\d{4}-\d{2}$/.test(k) && v && str(v.project))
-      .map(([k, v]) => [k, { project: str(v.project) }])),
+    months: bag(o.months, /^\d{4}-\d{2}$/, "m"),
+    years: bag(o.years, /^\d{4}$/, "y"),
+    weeks: bag(o.weeks, /^\d{4}-\d{2}-\d{2}$/, "w"),
     t: Object.fromEntries(Object.entries(o.t && typeof o.t === "object" ? o.t : {})
       .filter(([k, v]) => ENTRY_KEY.test(k) && v && typeof v === "object")
       .map(([k, v]) => [k, Object.fromEntries(Object.entries(v).filter(([, n]) => Number.isFinite(n)))])),
@@ -319,12 +342,14 @@ function parseState(o) {
 }
 
 /* ---------- 칸 하나를 바꾸는 유일한 길 ----------
-   항목 키: d:YYYY-MM-DD(하루), m:YYYY-MM(이달의 프로젝트), s(설정). 칸마다 고친 시각을 state.t에 찍고,
+   항목 키: d:YYYY-MM-DD(하루), m:YYYY-MM(이달 목표), y:YYYY(올해 목표), w:YYYY-MM-DD(그 주 월요일, 이번 주 목표), s(설정). 칸마다 고친 시각을 state.t에 찍고,
    기기끼리 맞출 때는 더 늦게 고친 쪽이 이긴다. 값이 null이면 지운 칸이다. */
-const ENTRY_KEY = /^(d:\d{4}-\d{2}-\d{2}|m:\d{4}-\d{2}|s)$/;
+const ENTRY_KEY = /^(d:\d{4}-\d{2}-\d{2}|m:\d{4}-\d{2}|y:\d{4}|w:\d{4}-\d{2}-\d{2}|s)$/;
 const ENTRY_FIELDS = {
-  d: { alive: "flag", oneDone: "flag", thanks: "text", one: "text", relive: "text", ask: "text", askQ: "text" },
-  m: { project: "text" },
+  d: { alive: "flag", oneDone: "flag", oneFor: "slot", thanks: "text", one: "text", relive: "text", ask: "text", askQ: "text" },
+  m: { project: "text", g2: "text", g3: "text", x1: "flag", x2: "flag", x3: "flag" },
+  y: { g1: "text", g2: "text", g3: "text", x1: "flag", x2: "flag", x3: "flag" },
+  w: { g1: "text", g2: "text", g3: "text", x1: "flag", x2: "flag", x3: "flag" },
   s: { birth: "date", mesoMode: "meso", macroUnit: "unit", antiVision: "text", vision: "text" },
 };
 const CLEAN = {
@@ -333,13 +358,16 @@ const CLEAN = {
   date: v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null,
   meso: v => v === "year" || v === "age" ? v : null,
   unit: v => [0, 1, 2, 3].includes(v) ? v : null,
+  slot: v => [1, 2, 3].includes(v) ? v : null,
 };
+const BAGS = { d: "days", m: "months", y: "years", w: "weeks" };
+const bagOf = ek => state[BAGS[ek[0]]];
 function writeField(ek, f, raw) {
   const type = ENTRY_FIELDS[ek[0]][f];
   if (!type) return false;
   const v = CLEAN[type](raw);
   if (ek === "s") { state.settings[f] = v ?? SETTING_DEFAULTS[f]; return true; }
-  const bag = ek[0] === "d" ? state.days : state.months;
+  const bag = bagOf(ek);
   const id = ek.slice(2);
   if (v === null) {
     if (bag[id]) { delete bag[id][f]; if (!Object.keys(bag[id]).length) delete bag[id]; }
@@ -362,8 +390,7 @@ const save = () => localStorage.setItem(KEY, JSON.stringify(state));
   const put = (ek, o) => {
     for (const f of Object.keys(o)) if (ENTRY_FIELDS[ek[0]][f] && !(state.t[ek] && f in state.t[ek])) (state.t[ek] || (state.t[ek] = {}))[f] = 1;
   };
-  for (const [k, o] of Object.entries(state.days)) put(`d:${k}`, o);
-  for (const [k, o] of Object.entries(state.months)) put(`m:${k}`, o);
+  for (const [p, name] of Object.entries(BAGS)) for (const [k, o] of Object.entries(state[name])) put(`${p}:${k}`, o);
   put("s", Object.fromEntries(Object.entries(state.settings).filter(([f, v]) => v !== SETTING_DEFAULTS[f])));
 })();
 
@@ -470,6 +497,20 @@ const ASKS = [
 ];
 const askOf = d => ASKS[(dayNo(d) * 5) % ASKS.length];
 const projectOf = k => (state.months[k.slice(0, 7)] || {}).project || "";
+
+/* 목표: 올해·이달·이번 주에 3개씩. 이달의 1번 칸은 예전부터 쓰던 "이달의 프로젝트"다. */
+const GOAL_SLOTS = [1, 2, 3];
+const goalF = (ek, i) => ek[0] === "m" && i === 1 ? "project" : `g${i}`;
+function goalsOf(ek) {
+  const o = bagOf(ek)[ek.slice(2)] || {};
+  return GOAL_SLOTS.map(i => ({ i, text: o[goalF(ek, i)] || "", done: !!o[`x${i}`] }));
+}
+function mondayOf(d) {
+  const m = new Date(d);
+  m.setDate(m.getDate() - (m.getDay() + 6) % 7);
+  return m;
+}
+const weekKey = d => `w:${ymd(mondayOf(d))}`;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 /* ---------- 화면 ---------- */
@@ -503,8 +544,17 @@ function render() {
       <div class="go-wrap"><button class="go" data-go="settings"><span>생년월일 넣기</span><span>→</span></button></div>`;
     return;
   }
-  ({ today: renderToday, life: renderLife, archive: renderArchive, settings: renderSettings })[ui.tab](today, key);
+  ({ today: renderToday, goals: renderGoals, life: renderLife, archive: renderArchive, settings: renderSettings })[ui.tab](today, key);
   fitMega(view);
+}
+
+/* 아침의 단 한 가지가 이번 주 목표 중 어느 것을 위한 일인지. 누를 때마다 다음 목표, 마지막 다음은 고르지 않음.
+   이번 주 목표가 없으면 줄을 숨긴다. */
+function forRow(today, rec) {
+  const gs = goalsOf(weekKey(today)).filter(g => g.text);
+  if (!gs.length) return "";
+  const cur = gs.find(g => g.i === rec.oneFor);
+  return `<button class="g-for" data-act="onefor" aria-label="이번 주 목표 고르기"><small>이번 주 목표</small><b>${cur ? esc(cur.text) : "고르지 않음"}</b><i>${cur ? "✓" : "→"}</i></button>`;
 }
 
 function renderToday(today, key) {
@@ -538,7 +588,7 @@ function renderToday(today, key) {
     : `<div class="field"><label for="f-thanks">살아 있어서 고마운 것 하나</label>
          <input id="f-thanks" data-field="thanks" value="${esc(rec.thanks || "")}" placeholder="한 줄. 음성 입력도 됩니다" autocomplete="off" enterkeyhint="next"></div>
        <div class="field"><label for="f-one">오늘이 마지막이라면 할 단 한 가지</label>
-         <input id="f-one" data-field="one" value="${esc(rec.one || "")}" placeholder="${projectOf(key) ? `이달의 프로젝트: ${esc(projectOf(key))}` : "미루면 가장 아쉬울 일"}" autocomplete="off" enterkeyhint="done"></div>`;
+         <input id="f-one" data-field="one" value="${esc(rec.one || "")}" placeholder="${projectOf(key) ? `이달의 프로젝트: ${esc(projectOf(key))}` : "미루면 가장 아쉬울 일"}" autocomplete="off" enterkeyhint="done"></div>${forRow(today, rec)}`;
 
   view.innerHTML = `<button class="mega mega-btn" data-act="unit" aria-label="다음 단위로"><span>${fmt(m.n)}</span></button>
     <div class="duo">
@@ -555,6 +605,29 @@ function renderToday(today, key) {
         <div class="switch"><button data-rite="morning" aria-pressed="${!night}">아침</button><button data-rite="night" aria-pressed="${night}">밤</button></div></div>
       ${fields}
     </section>`;
+}
+
+function renderGoals(today) {
+  const v = state.settings.vision;
+  const mon = mondayOf(today), sun = new Date(mon);
+  sun.setDate(sun.getDate() + 6);
+  const levels = [
+    [`y:${today.getFullYear()}`, `${today.getFullYear()}년`, "올해 이루고 싶은 것"],
+    [`m:${ymd(today).slice(0, 7)}`, `${today.getMonth() + 1}월`, "한 달 동안 밀고 갈 것"],
+    [weekKey(today), `이번 주 ${mon.getMonth() + 1}.${mon.getDate()}–${sun.getMonth() + 1}.${sun.getDate()}`, "이번 주에 끝낼 것"],
+  ];
+  const sec = ([ek, title, hint]) => {
+    const gs = goalsOf(ek);
+    const filled = gs.filter(g => g.text);
+    const shown = gs.filter((g, n) => g.text || n === gs.findIndex(x => !x.text));
+    const rows = shown.map(g => `<div class="g-row">
+        <button class="box" data-act="gdone" data-goal="${ek}" data-slot="${g.i}" aria-pressed="${g.done}" aria-label="해냄" ${g.text ? "" : "disabled"}>${g.done ? "✓" : ""}</button>
+        <input id="g-${ek}-${g.i}" data-goal="${ek}" data-slot="${g.i}" value="${esc(g.text)}" placeholder="${filled.length ? "하나 더" : hint}" autocomplete="off" enterkeyhint="next"></div>`).join("");
+    return `<section class="g-sec"><div class="sec-head"><h2>${title}${filled.length ? `<small>${filled.length}개 중 ${filled.filter(g => g.done).length}개 해냄</small>` : ""}</h2></div>${rows}</section>`;
+  };
+  view.innerHTML = `<button class="g-top" data-go="settings"><small>궁극 · 내가 바라는 삶</small>
+      <span>${v ? esc(v) : "설정 › 나에서 비전을 적으면 여기 나옵니다"}</span></button>
+    ${levels.map(sec).join("")}`;
 }
 
 function renderLife(today) {
@@ -774,7 +847,7 @@ view.addEventListener("click", e => {
   const t = e.target.closest("button");
   if (!t) return;
   const key = ymd(logicalToday());
-  if (t.dataset.go) { ui.tab = t.dataset.go; render(); return; }
+  if (t.dataset.go) { ui.tab = t.dataset.go; if (ui.tab === "settings") ui.setPage = "me"; render(); return; }
   if (t.dataset.rite) { ui.rite = t.dataset.rite; render(); return; }
   if (t.dataset.meso) { setField("s", "mesoMode", t.dataset.meso); render(); return; }
   if (t.dataset.page) { ui.page += Number(t.dataset.page); render(); return; }
@@ -789,6 +862,13 @@ view.addEventListener("click", e => {
     case "unalive": setField(`d:${key}`, "alive", null); break;
     case "unit": setField("s", "macroUnit", (state.settings.macroUnit + 1) % 4); break;
     case "line": ui.lineShift++; break;
+    case "gdone": { const ek = t.dataset.goal, i = Number(t.dataset.slot); setField(ek, `x${i}`, !goalsOf(ek)[i - 1].done); break; }
+    case "onefor": {
+      const slots = goalsOf(weekKey(logicalToday())).filter(g => g.text).map(g => g.i);
+      const next = slots[slots.indexOf((state.days[key] || {}).oneFor) + 1] ?? null;
+      setField(`d:${key}`, "oneFor", next);
+      break;
+    }
     case "done": { const k = t.dataset.day || key; setField(`d:${k}`, "oneDone", !(state.days[k] || {}).oneDone); break; }
     case "otp-send": otpSend(); return;
     case "otp-verify": otpVerify(); return;
@@ -810,6 +890,12 @@ view.addEventListener("input", e => {
   const v = t.value.trim();
   if (t.dataset.setting) { setField("s", t.dataset.setting, v); return; }
   if (t.dataset.project) { setField(`m:${t.dataset.project}`, "project", v); return; }
+  if (t.dataset.goal) {
+    const ek = t.dataset.goal, i = Number(t.dataset.slot);
+    if (!v) stamp(ek, `x${i}`, null);
+    setField(ek, goalF(ek, i), v);
+    return;
+  }
   const f = t.dataset.field;
   if (!f) return;
   const ek = `d:${t.dataset.day || ymd(logicalToday())}`;
@@ -818,6 +904,7 @@ view.addEventListener("input", e => {
 });
 view.addEventListener("change", e => {
   if (e.target.id === "f-birth") { setField("s", "birth", e.target.value); render(); }
+  if (e.target.dataset.goal) setTimeout(() => { const id = document.activeElement?.id; render(); if (id) document.getElementById(id)?.focus(); }, 0);
 });
 view.addEventListener("keydown", e => {
   if (e.key !== "Enter" || e.target.tagName !== "INPUT" || e.target.type === "date") return;
@@ -837,6 +924,7 @@ function mergeDays(base, incoming) {
     for (const f of TEXT_FIELDS) if (typeof v[f] === "string" && v[f].trim()) got[f] = v[f].trim();
     if (got.ask && typeof v.askQ === "string" && v.askQ.trim()) got.askQ = v.askQ.trim();
     for (const f of DAY_FLAGS) if (v[f] === true) got[f] = true;
+    if (CLEAN.slot(v.oneFor) !== null) got.oneFor = v.oneFor;
     if (!Object.keys(got).length) continue;
     base[k] && Object.keys(base[k]).length ? merged++ : added++;
     changes.push([k, got]);
@@ -862,7 +950,7 @@ document.getElementById("importFile").addEventListener("change", async e => {
     if (!confirm(`기록을 합칩니다. 새로 생기는 날 ${m.added}일, 겹치는 날 ${m.merged}일.
 겹치는 날은 칸마다 내용이 있는 쪽을 살리고, 둘 다 있으면 불러온 쪽을 씁니다. 계속할까요?`)) return;
     for (const [k, got] of m.changes) for (const [f, v] of Object.entries(got)) stamp(`d:${k}`, f, v);
-    for (const [k, o] of Object.entries(inc.months)) stamp(`m:${k}`, "project", o.project);
+    for (const p of ["m", "y", "w"]) for (const [k, o] of Object.entries(inc[BAGS[p]])) for (const [f, v] of Object.entries(o)) stamp(`${p}:${k}`, f, v);
     const adopt = !state.settings.birth;
     for (const [f, v] of Object.entries(inc.settings)) {
       if (v !== SETTING_DEFAULTS[f] && (adopt || ((f === "antiVision" || f === "vision") && !state.settings[f]))) stamp("s", f, v);
@@ -940,7 +1028,7 @@ async function signOut() {
 }
 
 function entryOut(ek) {
-  const o = ek === "s" ? state.settings : (ek[0] === "d" ? state.days : state.months)[ek.slice(2)] || {};
+  const o = ek === "s" ? state.settings : bagOf(ek)[ek.slice(2)] || {};
   const t = state.t[ek] || {};
   return { key: ek, v: Object.fromEntries(Object.keys(t).map(f => [f, o[f] ?? null])), t: { ...t } };
 }
