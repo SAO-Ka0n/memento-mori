@@ -31,7 +31,7 @@
 *{box-sizing:border-box;margin:0;padding:0;border-radius:0;animation:none!important;transition:none!important}
 html,body{height:100%;background:var(--paper);color:var(--ink)}
 body{font-family:var(--sans);font-size:var(--t-body);line-height:1.4;word-break:keep-all;-webkit-tap-highlight-color:transparent;font-variant-numeric:tabular-nums}
-button,input{font:inherit;color:inherit;background:none;border:0;outline:0;text-align:left}
+button,input,textarea{font:inherit;color:inherit;background:none;border:0;outline:0;text-align:left}
 button{cursor:pointer;touch-action:manipulation}
 #app{height:100dvh;display:grid;grid-template-rows:auto 1fr auto;padding:env(safe-area-inset-top) var(--pad) 0}
 
@@ -138,6 +138,7 @@ nav button[aria-current="page"]{background:var(--ink);color:var(--paper);font-we
 .mnav h2{font-size:calc(var(--u)*4.6);font-weight:800;letter-spacing:-.01em;padding:0 calc(var(--u)*1.2);white-space:nowrap}
 .mnav button{min-width:calc(var(--u)*9);min-height:calc(var(--u)*9);font-size:var(--t-lead);text-align:center}
 .mnav button:disabled{visibility:hidden}
+.a-head .switch button{min-width:calc(var(--u)*10);padding:0 calc(var(--u)*1.6)}
 .a-sum{font-size:var(--t-nav);padding:calc(var(--u)*.6) 0 calc(var(--u)*1.4)}
 .proj{display:flex;align-items:baseline;gap:calc(var(--u)*2);padding-bottom:calc(var(--u)*1.4)}
 .proj label{flex:none;font-size:var(--t-nav)}
@@ -165,6 +166,18 @@ nav button[aria-current="page"]{background:var(--ink);color:var(--paper);font-we
 .d-num{font-size:var(--t-nav);padding-top:calc(var(--u)*1)}
 .d-num b{font-size:var(--t-body);font-weight:800}
 .d-nav{margin-top:auto}
+.f-day{padding-top:calc(var(--u)*1.6)}
+/* 자유 일기 한 장: 기분·날씨 줄 아래를 글 칸이 채운다. 줄 공책처럼 아래에 굵은 선 하나. */
+.w-pick{display:flex;align-items:center;border-bottom:1px solid var(--ink)}
+.w-pick span{flex:none;width:calc(var(--u)*10);font-size:var(--t-nav)}
+.w-pick button{flex:1;min-height:calc(var(--u)*9);font-size:var(--t-body);text-align:center}
+.w-pick button[aria-pressed="true"]{background:var(--ink);color:var(--paper);font-weight:500}
+.w-text{flex:1;min-height:0;width:100%;resize:none;padding-top:calc(var(--u)*2.4);font-size:calc(var(--u)*3.6);line-height:1.6;border-bottom:2px solid var(--ink)}
+.w-text::placeholder{color:var(--ink);opacity:1;font-size:var(--t-body)}
+.w-count{font-size:var(--t-nav);text-align:right;padding:calc(var(--u)*1) 0 calc(var(--u)*2.4)}
+.find-out{flex:1;min-height:0;display:flex;flex-direction:column}
+.find-out .arch{flex:1}
+.entry .snip{padding-left:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .empty{padding-top:calc(var(--u)*8)}
 .empty p{font-size:var(--t-lead);font-weight:500;line-height:1.15}
 
@@ -346,15 +359,23 @@ function parseState(o) {
    기기끼리 맞출 때는 더 늦게 고친 쪽이 이긴다. 값이 null이면 지운 칸이다. */
 const ENTRY_KEY = /^(d:\d{4}-\d{2}-\d{2}|m:\d{4}-\d{2}|y:\d{4}|w:\d{4}-\d{2}-\d{2}|s)$/;
 const ENTRY_FIELDS = {
-  d: { alive: "flag", oneDone: "flag", oneFor: "slot", thanks: "text", one: "text", relive: "text", ask: "text", askQ: "text" },
+  d: { alive: "flag", oneDone: "flag", oneFor: "slot", thanks: "text", one: "text", relive: "text", ask: "text", askQ: "text", diary: "long", mood: "mood", weather: "weather" },
   m: { project: "text", g2: "text", g3: "text", x1: "flag", x2: "flag", x3: "flag" },
   y: { g1: "text", g2: "text", g3: "text", x1: "flag", x2: "flag", x3: "flag" },
   w: { g1: "text", g2: "text", g3: "text", x1: "flag", x2: "flag", x3: "flag" },
   s: { birth: "date", mesoMode: "meso", macroUnit: "unit", antiVision: "text", vision: "text" },
 };
+/* 자유 일기. 서버는 항목 하나를 20,000바이트 미만으로 받고 한글은 글자당 3바이트라 5,000자로 자른다.
+   기분·날씨는 하루 일기(haru-diary)와 같은 이모지로 저장하고 화면에는 글자로 보인다. */
+const DIARY_MAX = 5000;
+const MOODS = [["😄", "신남"], ["🙂", "좋음"], ["😐", "보통"], ["😢", "슬픔"], ["😠", "화남"]];
+const WEATHERS = [["☀️", "맑음"], ["⛅", "구름"], ["☁️", "흐림"], ["🌧️", "비"], ["❄️", "눈"]];
 const CLEAN = {
   flag: v => v === true ? true : null,
   text: v => typeof v === "string" && v.trim() ? v.trim().slice(0, 2000) : null,
+  long: v => typeof v === "string" && v.trim() ? v.trim().slice(0, DIARY_MAX) : null,
+  mood: v => MOODS.some(([e]) => e === v) ? v : null,
+  weather: v => WEATHERS.some(([e]) => e === v) ? v : null,
   date: v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null,
   meso: v => v === "year" || v === "age" ? v : null,
   unit: v => [0, 1, 2, 3].includes(v) ? v : null,
@@ -383,7 +404,14 @@ function stamp(ek, f, v) {
 function setField(ek, f, v) { stamp(ek, f, v); save(); saveSync(); scheduleSync(); }
 
 let state = load();
-const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+/* 기기 저장소(약 5MB)가 차면 쓰기가 실패한다. 글을 쓰는 동안 매번 띄우지 않게 한 번만 알린다. */
+let saveWarned = false;
+const save = () => {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); saveWarned = false; }
+  catch (e) {
+    if (!saveWarned) { saveWarned = true; alert(`기기 저장 공간이 가득 차서 저장하지 못했습니다. 설정 → 기기에서 내보내기로 백업해 두세요. (${e.name})`); }
+  }
+};
 
 /* 시각이 없는 예전 칸은 1(가장 오래됨)로 찍는다. 다른 기기에서 실제로 고친 값이 늘 이긴다. */
 (function stampMissing() {
@@ -514,7 +542,7 @@ const weekKey = d => `w:${ymd(mondayOf(d))}`;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 /* ---------- 화면 ---------- */
-const ui = { tab: "today", rite: null, page: 0, arch: "cal", month: null, day: null, setPage: "me", login: null, lineShift: 0 };
+const ui = { tab: "today", rite: null, page: 0, arch: "cal", month: null, day: null, setPage: "me", login: null, lineShift: 0, write: null, q: "" };
 const view = document.getElementById("view");
 const UNIT_SHORT = ["날", "주말", "여름", "시간"];
 const MESO_LINE = [n => `${fmt(n)}일`, n => `주말 ${fmt(n)}번`, n => `여름 ${fmt(n)}번`, n => `깨어 있는 시간 ${fmt(n)}시간`];
@@ -544,6 +572,7 @@ function render() {
       <div class="go-wrap"><button class="go" data-go="settings"><span>생년월일 넣기</span><span>→</span></button></div>`;
     return;
   }
+  if (ui.write) { renderWrite(today, ui.write); return; }
   ({ today: renderToday, goals: renderGoals, life: renderLife, archive: renderArchive, settings: renderSettings })[ui.tab](today, key);
   fitMega(view);
 }
@@ -555,6 +584,24 @@ function forRow(today, rec) {
   if (!gs.length) return "";
   const cur = gs.find(g => g.i === rec.oneFor);
   return `<button class="g-for" data-act="onefor" aria-label="이번 주 목표 고르기"><small>이번 주 목표</small><b>${cur ? esc(cur.text) : "고르지 않음"}</b><i>${cur ? "✓" : "→"}</i></button>`;
+}
+
+/* 밤 화면과 지난 날 한 장에서 자유 일기를 여는 한 줄. 쓴 날은 글자 수와 첫 줄을 보인다. */
+function diaryRow(k, v) {
+  const first = v.diary ? v.diary.split("\n").find(l => l.trim()) : "";
+  return `<button class="g-for" data-write="${k}" aria-label="일기 쓰기"><small>일기</small><b>${v.diary ? `${fmt(v.diary.length)}자 · ${esc(first)}` : "더 남기고 싶은 날"}</b><i>→</i></button>`;
+}
+
+/* 자유 일기 한 장. 기분·날씨 한 줄씩, 나머지는 글 칸이 채우고 글 칸 안에서만 스크롤한다. */
+function renderWrite(today, k) {
+  const d = parseYmd(k);
+  const v = state.days[k] || {};
+  const pick = (f, label, list) => `<div class="w-pick" role="group" aria-label="${label}"><span>${label}</span>${list.map(([e, n]) =>
+    `<button data-pick="${f}" data-val="${e}" data-day="${k}" aria-pressed="${v[f] === e}">${n}</button>`).join("")}</div>`;
+  view.innerHTML = `<div class="d-top"><button data-write-close>← 닫기</button><span>${longDate(d)}</span></div>
+    ${pick("mood", "기분", MOODS)}${pick("weather", "날씨", WEATHERS)}
+    <textarea id="f-diary" class="w-text" data-field="diary" data-day="${k}" maxlength="${DIARY_MAX}" placeholder="오늘 있었던 일, 든 생각을 마음껏" aria-label="일기">${esc(v.diary || "")}</textarea>
+    <p class="w-count"><span id="w-n">${fmt((v.diary || "").length)}</span> / ${fmt(DIARY_MAX)}자</p>`;
 }
 
 function renderToday(today, key) {
@@ -584,7 +631,8 @@ function renderToday(today, key) {
        <div class="field"><label for="f-relive">오늘 다시 살고 싶은 순간 하나</label>
          <input id="f-relive" data-field="relive" value="${esc(rec.relive || "")}" placeholder="한 줄. 음성 입력도 됩니다" autocomplete="off" enterkeyhint="next"></div>
        <div class="field"><label for="f-ask">${esc(rec.askQ || askOf(today))}</label>
-         <input id="f-ask" data-field="ask" data-ask="${esc(rec.askQ || askOf(today))}" value="${esc(rec.ask || "")}" placeholder="한 줄" autocomplete="off" enterkeyhint="done"></div>`
+         <input id="f-ask" data-field="ask" data-ask="${esc(rec.askQ || askOf(today))}" value="${esc(rec.ask || "")}" placeholder="한 줄" autocomplete="off" enterkeyhint="done"></div>
+       ${diaryRow(key, rec)}`
     : `<div class="field"><label for="f-thanks">살아 있어서 고마운 것 하나</label>
          <input id="f-thanks" data-field="thanks" value="${esc(rec.thanks || "")}" placeholder="한 줄. 음성 입력도 됩니다" autocomplete="off" enterkeyhint="next"></div>
        <div class="field"><label for="f-one">오늘이 마지막이라면 할 단 한 가지</label>
@@ -700,9 +748,9 @@ function weekIndex(birth, d) {
 
 /* ---------- 기록 ----------
    달력(비리얼 메모리처럼 한 달), 목록, 하루 한 장. 지난 날도 하루 한 장에서 고칠 수 있다. */
-const TEXT_FIELDS = ["thanks", "one", "relive", "ask"];
+const TEXT_FIELDS = ["thanks", "one", "relive", "ask", "diary"];
 const hasText = v => !!v && TEXT_FIELDS.some(f => v[f]);
-const firstText = v => v.one || v.thanks || v.relive || v.ask;
+const firstText = v => v.one || v.thanks || v.relive || v.ask || (v.diary || "").trim().split("\n")[0];
 const doneText = v => v.one ? (v.oneDone ? "해냄" : "못 함") : "";
 const ym = d => ymd(d).slice(0, 7);
 const addMonths = (s, n) => { const [y, m] = s.split("-").map(Number); return ym(new Date(y, m - 1 + n, 1)); };
@@ -710,8 +758,8 @@ const addMonths = (s, n) => { const [y, m] = s.split("-").map(Number); return ym
 function renderArchive(today, key) {
   if (ui.day) { renderDay(today, ui.day); return; }
   const head = left => `<div class="a-head">${left}
-    <div class="switch"><button data-arch="cal" aria-pressed="${ui.arch === "cal"}">달력</button><button data-arch="list" aria-pressed="${ui.arch === "list"}">목록</button></div></div>`;
-  if (ui.arch === "list") renderList(head); else renderCalendar(today, key, head);
+    <div class="switch"><button data-arch="cal" aria-pressed="${ui.arch === "cal"}">달력</button><button data-arch="list" aria-pressed="${ui.arch === "list"}">목록</button><button data-arch="find" aria-pressed="${ui.arch === "find"}">찾기</button></div></div>`;
+  if (ui.arch === "list") renderList(head); else if (ui.arch === "find") renderFind(head); else renderCalendar(today, key, head);
 }
 
 /* 1년 전, 2년 전 … 오늘과 한 달 전 오늘. 기록이 있는 날만, 최대 두 줄. */
@@ -746,7 +794,7 @@ function renderCalendar(today, key, head) {
     cells += `<button data-day="${k}" class="${cls}" aria-label="${m}월 ${d}일${rec ? `, ${esc(firstText(v))}` : ""}" ${k > key ? "disabled" : ""}><span class="n">${d}${v.oneDone ? " ✓" : ""}</span>${rec ? `<span class="s">${esc(firstText(v))}</span>` : ""}</button>`;
   }
   const otd = onThisDay(today);
-  view.innerHTML = `${head(`<div class="mnav"><button data-month="-1" aria-label="이전 달" ${ui.month <= min ? "disabled" : ""}>←</button><h2>${y}년 ${m}월</h2><button data-month="1" aria-label="다음 달" ${ui.month >= cur ? "disabled" : ""}>→</button></div>`)}
+  view.innerHTML = `${head(`<div class="mnav"><button data-month="-1" aria-label="이전 달" ${ui.month <= min ? "disabled" : ""}>←</button><h2>${y === today.getFullYear() ? "" : `${y}년 `}${m}월</h2><button data-month="1" aria-label="다음 달" ${ui.month >= cur ? "disabled" : ""}>→</button></div>`)}
     <p class="a-sum">기록 ${sum.rec}일 · 해냄 ${sum.done}일 · 최장 연속 ${sum.best}일</p>
     <div class="proj"><label for="f-proj">이달의 프로젝트</label><input id="f-proj" data-project="${ui.month}" value="${esc(projectOf(ui.month))}" placeholder="한 달 동안 밀고 갈 한 가지" autocomplete="off" enterkeyhint="done"></div>
     ${otd.length ? `<div class="otd">${otd.map(o => `<button data-day="${o.k}"><span>${o.label}</span><b>${esc(firstText(o.v))}</b><span>${doneText(o.v)}</span></button>`).join("")}</div>` : ""}
@@ -775,21 +823,54 @@ function renderList(head) {
     <span>${ui.page + 1} / ${pages}</span><button data-page="-1" ${ui.page === 0 ? "disabled" : ""}>다음 →</button></div>`;
 }
 
+/* 찾기: 낱말을 띄어 쓰면 모두 들어간 날만. 글자를 칠 때마다 결과 칸만 다시 그려 입력 칸의 초점을 지킨다. */
+const FIND_PER_PAGE = 4;
+function renderFind(head) {
+  view.innerHTML = `${head(`<div class="mnav"><h2>찾기</h2></div>`)}
+    <div class="proj"><label for="f-q">낱말</label><input id="f-q" value="${esc(ui.q)}" placeholder="띄어 쓰면 모두 들어간 날" autocomplete="off" enterkeyhint="search"></div>
+    <div id="find-out" class="find-out">${findResults()}</div>`;
+}
+function findResults() {
+  const words = ui.q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return `<p class="a-sum">고마운 것, 단 한 가지, 다시 살 순간, 밤 질문, 일기에서 찾습니다.</p>`;
+  const keys = Object.keys(state.days).filter(k => {
+    const hay = TEXT_FIELDS.map(f => state.days[k][f] || "").join("\n").toLowerCase();
+    return words.every(w => hay.includes(w));
+  }).sort().reverse();
+  if (!keys.length) return `<p class="a-sum">찾은 날이 없습니다.</p>`;
+  const pages = Math.ceil(keys.length / FIND_PER_PAGE);
+  ui.page = Math.min(ui.page, pages - 1);
+  const items = keys.slice(ui.page * FIND_PER_PAGE, (ui.page + 1) * FIND_PER_PAGE).map(k => {
+    const v = state.days[k];
+    const d = parseYmd(k);
+    const text = TEXT_FIELDS.map(f => v[f]).find(t => t && t.toLowerCase().includes(words[0]));
+    const at = text.toLowerCase().indexOf(words[0]);
+    const from = Math.max(0, at - 24);
+    const snip = `${from ? "…" : ""}${text.slice(from, at + 60).replace(/\s+/g, " ")}${at + 60 < text.length ? "…" : ""}`;
+    return `<button class="entry" data-day="${k}"><span class="row"><span class="d">${String(d.getFullYear()).slice(2)}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")} ${WEEK[d.getDay()]}</span></span>
+      <span class="more snip">${esc(snip)}</span></button>`;
+  }).join("");
+  return `<p class="a-sum">${fmt(keys.length)}일 찾음</p><div class="arch">${items}</div>
+    <div class="pager"><button data-page="1" ${ui.page >= pages - 1 ? "disabled" : ""}>← 이전</button>
+    <span>${ui.page + 1} / ${pages}</span><button data-page="-1" ${ui.page === 0 ? "disabled" : ""}>다음 →</button></div>`;
+}
+
 function renderDay(today, k) {
   const d = parseYmd(k);
   const v = state.days[k] || {};
   const shift = n => { const x = new Date(d); x.setDate(d.getDate() + n); return ymd(x); };
-  const input = (f, label) => `<div class="field"><label for="f-${f}">${label}</label>
+  const input = (f, label) => `<div class="field f-day"><label for="f-${f}">${label}</label>
     <input id="f-${f}" data-field="${f}" data-day="${k}" value="${esc(v[f] || "")}" placeholder="비어 있음" autocomplete="off" enterkeyhint="next"></div>`;
-  view.innerHTML = `<div class="d-top"><button data-back>← ${d.getMonth() + 1}월 ${ui.arch === "list" ? "목록" : "달력"}</button><span>${v.alive ? "눈을 뜬 날" : ""}</span></div>
+  view.innerHTML = `<div class="d-top"><button data-back>← ${ui.arch === "find" ? "찾기" : `${d.getMonth() + 1}월 ${ui.arch === "list" ? "목록" : "달력"}`}</button><span>${v.alive ? "눈을 뜬 날" : ""}</span></div>
     <h2 class="d-date">${longDate(d)}</h2>
     <p class="d-num">그날 100세까지 남은 날 <b>${fmt(lifeNumbers(d).daysLeft)}</b></p>
     ${input("thanks", "살아 있어서 고마운 것")}
     ${input("one", "단 한 가지")}
-    <div class="field"><button class="check" data-act="done" data-day="${k}" aria-pressed="${!!v.oneDone}"><span class="box">${v.oneDone ? "✓" : ""}</span><span class="what">${v.oneDone ? "해냄" : "못 함"}</span></button></div>
+    <div class="field f-day"><button class="check" data-act="done" data-day="${k}" aria-pressed="${!!v.oneDone}"><span class="box">${v.oneDone ? "✓" : ""}</span><span class="what">${v.oneDone ? "해냄" : "못 함"}</span></button></div>
     ${input("relive", "다시 살고 싶은 순간")}
-    <div class="field"><label for="f-ask">${esc(v.askQ || askOf(d))}</label>
+    <div class="field f-day"><label for="f-ask">${esc(v.askQ || askOf(d))}</label>
       <input id="f-ask" data-field="ask" data-day="${k}" data-ask="${esc(v.askQ || askOf(d))}" value="${esc(v.ask || "")}" placeholder="비어 있음" autocomplete="off" enterkeyhint="done"></div>
+    ${diaryRow(k, v)}
     <div class="pager d-nav"><button data-day="${shift(-1)}" ${shift(-1) < state.settings.birth ? "disabled" : ""}>← 전날</button><span></span><button data-day="${shift(1)}" ${shift(1) > ymd(today) ? "disabled" : ""}>다음 날 →</button></div>`;
 }
 
@@ -812,6 +893,7 @@ function renderSettings(today, key) {
     ${syncRow()}
     <div class="kv"><span>백업</span><div class="v"><span>${Object.keys(state.days).length}일치</span>
       <span><button class="act" data-act="export">내보내기</button> <button class="act" data-act="import">불러오기</button></span></div></div>
+    <div class="kv"><span>옵시디언</span><div class="v"><span>날짜별 .md 묶음</span><button class="act" data-act="export-md">마크다운</button></div></div>
     <div class="kv"><span>종이로 인쇄</span><div class="v"><span>
       <button class="act" data-act="print-grid">100년 격자</button> <button class="act" data-act="print-week" data-offset="0">이번 주</button> <button class="act" data-act="print-week" data-offset="1">다음 주</button></span></div></div>
     <button class="go" data-act="poster"><span>대기화면 포스터</span><span>→</span></button>
@@ -839,7 +921,7 @@ function renderPoster() {
 /* ---------- 입력 ---------- */
 document.getElementById("tabs").addEventListener("click", e => {
   const b = e.target.closest("button[data-tab]");
-  if (b) { ui.tab = b.dataset.tab; ui.page = 0; ui.day = null; render(); }
+  if (b) { ui.tab = b.dataset.tab; ui.page = 0; ui.day = null; ui.write = null; render(); }
 });
 document.getElementById("poster").addEventListener("click", () => { document.body.classList.remove("poster"); render(); });
 
@@ -855,6 +937,13 @@ view.addEventListener("click", e => {
   if (t.dataset.setpage) { ui.setPage = t.dataset.setpage; render(); return; }
   if (t.dataset.arch) { ui.arch = t.dataset.arch; ui.page = 0; render(); return; }
   if (t.dataset.month) { ui.month = addMonths(ui.month, Number(t.dataset.month)); render(); return; }
+  if (t.dataset.write) { ui.write = t.dataset.write; render(); document.getElementById("f-diary").focus(); return; }
+  if (t.hasAttribute("data-write-close")) { ui.write = null; render(); return; }
+  if (t.dataset.pick) {
+    const ek = `d:${t.dataset.day}`, f = t.dataset.pick;
+    setField(ek, f, (state.days[t.dataset.day] || {})[f] === t.dataset.val ? null : t.dataset.val);
+    render(); return;
+  }
   if (t.hasAttribute("data-back")) { ui.month = ui.day.slice(0, 7); ui.day = null; render(); return; }
   if (t.dataset.day && !t.dataset.act) { ui.day = t.dataset.day; render(); return; }
   switch (t.dataset.act) {
@@ -876,6 +965,7 @@ view.addEventListener("click", e => {
     case "sync-now": syncNow(); return;
     case "signout": signOut(); return;
     case "export": exportJson(); return;
+    case "export-md": exportMarkdown(); return;
     case "import": document.getElementById("importFile").click(); return;
     case "poster": renderPoster(); return;
     case "print-grid": printGrid(); return;
@@ -888,6 +978,8 @@ view.addEventListener("click", e => {
 view.addEventListener("input", e => {
   const t = e.target;
   const v = t.value.trim();
+  if (t.id === "f-q") { ui.q = t.value; ui.page = 0; document.getElementById("find-out").innerHTML = findResults(); return; }
+  if (t.id === "f-diary") document.getElementById("w-n").textContent = fmt(t.value.length);
   if (t.dataset.setting) { setField("s", t.dataset.setting, v); return; }
   if (t.dataset.project) { setField(`m:${t.dataset.project}`, "project", v); return; }
   if (t.dataset.goal) {
@@ -925,6 +1017,7 @@ function mergeDays(base, incoming) {
     if (got.ask && typeof v.askQ === "string" && v.askQ.trim()) got.askQ = v.askQ.trim();
     for (const f of DAY_FLAGS) if (v[f] === true) got[f] = true;
     if (CLEAN.slot(v.oneFor) !== null) got.oneFor = v.oneFor;
+    for (const f of ["mood", "weather"]) if (CLEAN[f](v[f]) !== null) got[f] = v[f];
     if (!Object.keys(got).length) continue;
     base[k] && Object.keys(base[k]).length ? merged++ : added++;
     changes.push([k, got]);
@@ -940,6 +1033,52 @@ function exportJson() {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+/* 옵시디언용 마크다운. 하루 일기(haru-diary)와 같은 경로·프론트매터(date, mood, weather, tags)에
+   이 앱의 짧은 칸을 속성으로 더한다. 문자열은 JSON 따옴표로 쓰면 YAML에서도 그대로 읽힌다. */
+const MD_FIELDS = ["thanks", "one", "relive", "askQ", "ask"];
+function dayMarkdown(k, v) {
+  const fm = [`date: ${k}`];
+  for (const f of ["mood", "weather"]) if (v[f]) fm.push(`${f}: ${JSON.stringify(v[f])}`);
+  fm.push("tags: [diary]");
+  for (const f of MD_FIELDS) if (v[f]) fm.push(`${f}: ${JSON.stringify(v[f])}`);
+  if (v.one) fm.push(`oneDone: ${!!v.oneDone}`);
+  return `---\n${fm.join("\n")}\n---\n${v.diary ? `${v.diary}\n` : ""}`;
+}
+/* 압축 없는(stored) zip. 파일 이름은 UTF-8 표시(0x0800), 날짜는 1980-01-01로 고정한다. */
+function crc32(bytes) {
+  let c = 0xFFFFFFFF;
+  for (const b of bytes) { c ^= b; for (let i = 0; i < 8; i++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1)); }
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function zipStore(files) {
+  const enc = new TextEncoder();
+  const u16 = n => [n & 255, (n >>> 8) & 255], u32 = n => [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255];
+  const parts = [], central = [];
+  let off = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), data = enc.encode(f.text), crc = crc32(data);
+    const common = [...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0)];
+    const local = new Uint8Array([...u32(0x04034b50), ...common]);
+    parts.push(local, name, data);
+    central.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...common, ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), name);
+    off += local.length + name.length + data.length;
+  }
+  const size = central.reduce((n, a) => n + a.length, 0);
+  const end = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(size), ...u32(off), ...u16(0)]);
+  return new Blob([...parts, ...central, end], { type: "application/zip" });
+}
+function exportMarkdown() {
+  const files = Object.keys(state.days).sort()
+    .filter(k => hasText(state.days[k]) || state.days[k].mood || state.days[k].weather)
+    .map(k => ({ name: `diary/${k.slice(0, 4)}/${k}.md`, text: dayMarkdown(k, state.days[k]) }));
+  if (!files.length) { alert("내보낼 기록이 없습니다."); return; }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(zipStore(files));
+  a.download = `memento-md-${ymd(logicalToday())}.zip`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
 document.getElementById("importFile").addEventListener("change", async e => {
   const file = e.target.files[0];
   e.target.value = "";
