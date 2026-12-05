@@ -1101,7 +1101,7 @@ document.getElementById("importFile").addEventListener("change", async e => {
 /* ---------- 계정과 동기화 ----------
    Supabase Auth와 REST를 라이브러리 없이 부른다. 기기는 바뀐 항목을 서버 함수 merge_entries로 보내고
    (칸별 비교는 서버가 한다), 마지막으로 받은 뒤에 바뀐 항목만 받아 같은 규칙으로 합친다. */
-const SUPA = { url: "", key: "" }; /* 프로젝트 주소와 publishable 키(공개용). 비어 있으면 동기화 줄을 숨긴다. */
+const SUPA = { url: "https://imqirqfciwlkdvfurxae.supabase.co", key: "sb_publishable_wHuUik9WSKGzInlqzSGtXA_21NFZLeZ" }; /* 프로젝트 주소와 publishable 키(공개용). 비어 있으면 동기화 줄을 숨긴다. */
 const AUTH_KEY = "memento.auth";
 const SYNC_KEY = "memento.sync";
 const readJson = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
