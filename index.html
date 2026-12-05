@@ -959,9 +959,8 @@ view.addEventListener("click", e => {
       break;
     }
     case "done": { const k = t.dataset.day || key; setField(`d:${k}`, "oneDone", !(state.days[k] || {}).oneDone); break; }
-    case "otp-send": otpSend(); return;
-    case "otp-verify": otpVerify(); return;
-    case "otp-back": ui.login = null; render(); return;
+    case "login": logIn("login"); return;
+    case "signup": logIn("signup"); return;
     case "sync-now": syncNow(); return;
     case "signout": signOut(); return;
     case "export": exportJson(); return;
@@ -1000,6 +999,7 @@ view.addEventListener("change", e => {
 });
 view.addEventListener("keydown", e => {
   if (e.key !== "Enter" || e.target.tagName !== "INPUT" || e.target.type === "date") return;
+  if (e.target.id === "f-pass") { logIn("login"); return; }
   const inputs = [...view.querySelectorAll("input:not([type=date])")];
   const next = inputs[inputs.indexOf(e.target) + 1];
   next ? next.focus() : e.target.blur();
@@ -1141,19 +1141,21 @@ function forgetAuth() {
   saveSync();
 }
 
-async function otpSend() {
+/* 이메일 + 비밀번호. Supabase에서 메일 확인(Confirm email)을 끄면 가입하자마자 로그인된다.
+   메일 양식이나 발송 서버가 필요 없고, 동기화는 pro 계정만 되므로 남이 가입해도 저장할 수 없다. */
+const LOGIN_ERRORS = { "Invalid login credentials": "이메일이나 비밀번호가 틀렸습니다", "User already registered": "이미 가입한 이메일입니다. 로그인을 누르세요" };
+async function logIn(mode) {
   const email = (document.getElementById("f-email")?.value || "").trim();
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { ui.login = { step: "email", email, msg: "이메일 주소를 확인하세요" }; render(); return; }
-  ui.login = { step: "code", email, msg: "메일로 온 6자리 코드를 넣으세요" };
-  render();
-  try { await api("/auth/v1/otp", { method: "POST", body: { email, create_user: true }, signedIn: false }); }
-  catch (e) { ui.login = { step: "email", email, msg: `코드를 보내지 못했습니다: ${e.message}` }; render(); }
-}
-async function otpVerify() {
-  const token = (document.getElementById("f-code")?.value || "").replace(/\D/g, "");
+  const password = document.getElementById("f-pass")?.value || "";
+  const fail = msg => { ui.login = { email, msg }; render(); };
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail("이메일 주소를 확인하세요");
+  if (password.length < 8) return fail("비밀번호는 8자 이상");
+  let d;
   try {
-    setAuth(await api("/auth/v1/verify", { method: "POST", body: { type: "email", email: ui.login.email, token }, signedIn: false }));
-  } catch (e) { ui.login = { ...ui.login, msg: `로그인하지 못했습니다: ${e.message}` }; render(); return; }
+    d = await api(mode === "signup" ? "/auth/v1/signup" : "/auth/v1/token?grant_type=password", { method: "POST", body: { email, password }, signedIn: false });
+  } catch (e) { return fail(`${mode === "signup" ? "가입" : "로그인"}하지 못했습니다: ${LOGIN_ERRORS[e.message] || e.message}`); }
+  if (!d?.access_token) return fail("가입은 됐지만 메일 확인이 켜져 있어 로그인되지 않았습니다. Supabase에서 Confirm email을 끄세요");
+  setAuth(d);
   ui.login = null;
   sync = { cursor: "", dirty: Object.fromEntries(Object.keys(state.t).map(k => [k, 1])), last: "", plan: "", error: "" };
   saveSync();
@@ -1232,12 +1234,10 @@ const stampText = iso => { const d = new Date(iso); return `${d.getMonth() + 1}.
 function syncRow() {
   if (!SUPA.url) return "";
   if (!auth) {
-    const l = ui.login || { step: "email", email: "" };
-    const field = l.step === "code"
-      ? `<input id="f-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="6자리 코드" enterkeyhint="go">
-         <span><button class="act" data-act="otp-verify">로그인</button> <button class="act" data-act="otp-back">다시</button></span>`
-      : `<input id="f-email" type="email" autocomplete="email" value="${esc(l.email)}" placeholder="이메일로 로그인하면 기기끼리 맞춥니다" enterkeyhint="send">
-         <button class="act" data-act="otp-send">코드 받기</button>`;
+    const l = ui.login || { email: "" };
+    const field = `<input id="f-email" type="email" autocomplete="username" value="${esc(l.email)}" placeholder="이메일로 로그인하면 기기끼리 맞춥니다" enterkeyhint="next">
+      <input id="f-pass" type="password" autocomplete="current-password" minlength="8" placeholder="비밀번호 8자 이상" enterkeyhint="go">
+      <span><button class="act" data-act="login">로그인</button> <button class="act" data-act="signup">처음 가입</button></span>`;
     return `<div class="kv"><span>동기화</span><div class="v">${field}${l.msg ? `<small>${esc(l.msg)}</small>` : ""}</div></div>`;
   }
   const status = sync.plan === "free" ? "동기화는 유료 기능입니다"
