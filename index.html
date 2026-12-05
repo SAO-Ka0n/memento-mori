@@ -282,12 +282,13 @@ const QUOTES = [
   ["오늘 아침에 눈을 떴다. 그것만으로 이미 충분히 시작할 이유가 있다.", "오늘 받은 하루"],
 ];
 
+const SETTING_DEFAULTS = { birth: "", mesoMode: "age", macroUnit: 0, antiVision: "", vision: "" };
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) return parseState(JSON.parse(raw));
   } catch (e) { console.error("저장된 데이터를 읽지 못했습니다", e); }
-  return { v: 1, settings: { birth: "", mesoMode: "age", macroUnit: 0, antiVision: "", vision: "" }, days: {}, months: {} };
+  return { v: 1, settings: { ...SETTING_DEFAULTS }, days: {}, months: {}, t: {} };
 }
 function parseState(o) {
   if (!o || typeof o !== "object" || !o.settings || typeof o.days !== "object") throw new Error("형식이 맞지 않는 데이터입니다");
@@ -307,10 +308,60 @@ function parseState(o) {
     months: Object.fromEntries(Object.entries(months)
       .filter(([k, v]) => /^\d{4}-\d{2}$/.test(k) && v && str(v.project))
       .map(([k, v]) => [k, { project: str(v.project) }])),
+    t: Object.fromEntries(Object.entries(o.t && typeof o.t === "object" ? o.t : {})
+      .filter(([k, v]) => ENTRY_KEY.test(k) && v && typeof v === "object")
+      .map(([k, v]) => [k, Object.fromEntries(Object.entries(v).filter(([, n]) => Number.isFinite(n)))])),
   };
 }
+
+/* ---------- 칸 하나를 바꾸는 유일한 길 ----------
+   항목 키: d:YYYY-MM-DD(하루), m:YYYY-MM(이달의 프로젝트), s(설정). 칸마다 고친 시각을 state.t에 찍고,
+   기기끼리 맞출 때는 더 늦게 고친 쪽이 이긴다. 값이 null이면 지운 칸이다. */
+const ENTRY_KEY = /^(d:\d{4}-\d{2}-\d{2}|m:\d{4}-\d{2}|s)$/;
+const ENTRY_FIELDS = {
+  d: { alive: "flag", oneDone: "flag", thanks: "text", one: "text", relive: "text", ask: "text", askQ: "text" },
+  m: { project: "text" },
+  s: { birth: "date", mesoMode: "meso", macroUnit: "unit", antiVision: "text", vision: "text" },
+};
+const CLEAN = {
+  flag: v => v === true ? true : null,
+  text: v => typeof v === "string" && v.trim() ? v.trim().slice(0, 2000) : null,
+  date: v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null,
+  meso: v => v === "year" || v === "age" ? v : null,
+  unit: v => [0, 1, 2, 3].includes(v) ? v : null,
+};
+function writeField(ek, f, raw) {
+  const type = ENTRY_FIELDS[ek[0]][f];
+  if (!type) return false;
+  const v = CLEAN[type](raw);
+  if (ek === "s") { state.settings[f] = v ?? SETTING_DEFAULTS[f]; return true; }
+  const bag = ek[0] === "d" ? state.days : state.months;
+  const id = ek.slice(2);
+  if (v === null) {
+    if (bag[id]) { delete bag[id][f]; if (!Object.keys(bag[id]).length) delete bag[id]; }
+  } else (bag[id] || (bag[id] = {}))[f] = v;
+  return true;
+}
+function stamp(ek, f, v) {
+  if (!writeField(ek, f, v)) return;
+  const t = state.t[ek] || (state.t[ek] = {});
+  t[f] = Math.max(Date.now(), (t[f] || 0) + 1);
+  sync.dirty[ek] = 1;
+}
+function setField(ek, f, v) { stamp(ek, f, v); save(); saveSync(); scheduleSync(); }
+
 let state = load();
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+
+/* 시각이 없는 예전 칸은 1(가장 오래됨)로 찍는다. 다른 기기에서 실제로 고친 값이 늘 이긴다. */
+(function stampMissing() {
+  const put = (ek, o) => {
+    for (const f of Object.keys(o)) if (ENTRY_FIELDS[ek[0]][f] && !(state.t[ek] && f in state.t[ek])) (state.t[ek] || (state.t[ek] = {}))[f] = 1;
+  };
+  for (const [k, o] of Object.entries(state.days)) put(`d:${k}`, o);
+  for (const [k, o] of Object.entries(state.months)) put(`m:${k}`, o);
+  put("s", Object.fromEntries(Object.entries(state.settings).filter(([f, v]) => v !== SETTING_DEFAULTS[f])));
+})();
 
 /* ---------- 날짜 계산 ---------- */
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -411,11 +462,10 @@ const ASKS = [
 ];
 const askOf = d => ASKS[(dayNo(d) * 5) % ASKS.length];
 const projectOf = k => (state.months[k.slice(0, 7)] || {}).project || "";
-const dayRec = key => state.days[key] || (state.days[key] = {});
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 /* ---------- 화면 ---------- */
-const ui = { tab: "today", rite: null, page: 0, arch: "cal", month: null, day: null };
+const ui = { tab: "today", rite: null, page: 0, arch: "cal", month: null, day: null, setPage: "me", login: null };
 const view = document.getElementById("view");
 const UNIT_SHORT = ["날", "주말", "여름", "시간"];
 
@@ -663,7 +713,10 @@ function renderDay(today, k) {
 function renderSettings(today, key) {
   const s = state.settings;
   const alive = (state.days[key] || {}).alive;
-  view.innerHTML = `<div class="set">
+  const me = ui.setPage !== "device";
+  const head = `<div class="a-head"><div class="mnav"><h2>설정</h2></div>
+    <div class="switch"><button data-setpage="me" aria-pressed="${me}">나</button><button data-setpage="device" aria-pressed="${!me}">기기</button></div></div>`;
+  view.innerHTML = me ? `${head}<div class="set">
     <div class="kv"><span>생년월일</span><div class="v"><input type="date" id="f-birth" value="${s.birth}" max="${key}"></div></div>
     <div class="kv"><span>안티비전</span><div class="v"><input data-setting="antiVision" value="${esc(s.antiVision)}" placeholder="아무것도 바꾸지 않은 10년 뒤의 화요일" autocomplete="off" enterkeyhint="next"></div></div>
     <div class="kv"><span>비전</span><div class="v"><input data-setting="vision" value="${esc(s.vision)}" placeholder="이렇게 살고 싶다, 한 줄" autocomplete="off" enterkeyhint="done"></div></div>
@@ -672,6 +725,8 @@ function renderSettings(today, key) {
       <small>${s.mesoMode === "age" ? "생일에 나이가 바뀝니다" : "1월 1일에 바뀝니다"}</small></div></div>
     <div class="kv"><span>오늘 체크인</span><div class="v"><span>${alive ? "확인함" : "아직 안 함"}</span>
       <button class="act" data-act="unalive" ${alive ? "" : "disabled"}>체크 취소</button></div></div>
+  </div>` : `${head}<div class="set">
+    ${syncRow()}
     <div class="kv"><span>백업</span><div class="v"><span>${Object.keys(state.days).length}일치</span>
       <span><button class="act" data-act="export">내보내기</button> <button class="act" data-act="import">불러오기</button></span></div></div>
     <div class="kv"><span>종이로 인쇄</span><div class="v"><span>
@@ -711,18 +766,24 @@ view.addEventListener("click", e => {
   const key = ymd(logicalToday());
   if (t.dataset.go) { ui.tab = t.dataset.go; render(); return; }
   if (t.dataset.rite) { ui.rite = t.dataset.rite; render(); return; }
-  if (t.dataset.meso) { state.settings.mesoMode = t.dataset.meso; save(); render(); return; }
+  if (t.dataset.meso) { setField("s", "mesoMode", t.dataset.meso); render(); return; }
   if (t.dataset.page) { ui.page += Number(t.dataset.page); render(); return; }
-  if (t.dataset.unit) { state.settings.macroUnit = Number(t.dataset.unit); save(); render(); return; }
+  if (t.dataset.unit) { setField("s", "macroUnit", Number(t.dataset.unit)); render(); return; }
+  if (t.dataset.setpage) { ui.setPage = t.dataset.setpage; render(); return; }
   if (t.dataset.arch) { ui.arch = t.dataset.arch; ui.page = 0; render(); return; }
   if (t.dataset.month) { ui.month = addMonths(ui.month, Number(t.dataset.month)); render(); return; }
   if (t.hasAttribute("data-back")) { ui.month = ui.day.slice(0, 7); ui.day = null; render(); return; }
   if (t.dataset.day && !t.dataset.act) { ui.day = t.dataset.day; render(); return; }
   switch (t.dataset.act) {
-    case "alive": dayRec(key).alive = true; break;
-    case "unalive": delete dayRec(key).alive; break;
-    case "unit": state.settings.macroUnit = (state.settings.macroUnit + 1) % 4; break;
-    case "done": { const r = dayRec(t.dataset.day || key); r.oneDone ? delete r.oneDone : (r.oneDone = true); break; }
+    case "alive": setField(`d:${key}`, "alive", true); break;
+    case "unalive": setField(`d:${key}`, "alive", null); break;
+    case "unit": setField("s", "macroUnit", (state.settings.macroUnit + 1) % 4); break;
+    case "done": { const k = t.dataset.day || key; setField(`d:${k}`, "oneDone", !(state.days[k] || {}).oneDone); break; }
+    case "otp-send": otpSend(); return;
+    case "otp-verify": otpVerify(); return;
+    case "otp-back": ui.login = null; render(); return;
+    case "sync-now": syncNow(); return;
+    case "signout": signOut(); return;
     case "export": exportJson(); return;
     case "import": document.getElementById("importFile").click(); return;
     case "poster": renderPoster(); return;
@@ -730,27 +791,22 @@ view.addEventListener("click", e => {
     case "print-week": printWeek(Number(t.dataset.offset)); return;
     default: return;
   }
-  save(); render();
+  render();
 });
 
 view.addEventListener("input", e => {
   const t = e.target;
   const v = t.value.trim();
-  if (t.dataset.setting) { state.settings[t.dataset.setting] = v; save(); return; }
-  if (t.dataset.project) {
-    const m = state.months[t.dataset.project] || (state.months[t.dataset.project] = {});
-    v ? (m.project = v) : delete state.months[t.dataset.project];
-    save(); return;
-  }
+  if (t.dataset.setting) { setField("s", t.dataset.setting, v); return; }
+  if (t.dataset.project) { setField(`m:${t.dataset.project}`, "project", v); return; }
   const f = t.dataset.field;
   if (!f) return;
-  const r = dayRec(t.dataset.day || ymd(logicalToday()));
-  v ? (r[f] = v) : delete r[f];
-  if (f === "ask") v ? (r.askQ = t.dataset.ask) : delete r.askQ;
-  save();
+  const ek = `d:${t.dataset.day || ymd(logicalToday())}`;
+  if (f === "ask") stamp(ek, "askQ", v ? t.dataset.ask : null);
+  setField(ek, f, v);
 });
 view.addEventListener("change", e => {
-  if (e.target.id === "f-birth") { state.settings.birth = e.target.value; save(); render(); }
+  if (e.target.id === "f-birth") { setField("s", "birth", e.target.value); render(); }
 });
 view.addEventListener("keydown", e => {
   if (e.key !== "Enter" || e.target.tagName !== "INPUT" || e.target.type === "date") return;
@@ -762,7 +818,7 @@ view.addEventListener("keydown", e => {
 /* 두 기기(BOOX, iPhone)의 기록을 합친다. 칸마다 내용이 있는 쪽을 살리고, 둘 다 있으면 불러온 쪽. */
 const DAY_FLAGS = ["alive", "oneDone"];
 function mergeDays(base, incoming) {
-  const days = { ...base };
+  const changes = [];
   let added = 0, merged = 0;
   for (const [k, v] of Object.entries(incoming)) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !v || typeof v !== "object") continue;
@@ -771,10 +827,10 @@ function mergeDays(base, incoming) {
     if (got.ask && typeof v.askQ === "string" && v.askQ.trim()) got.askQ = v.askQ.trim();
     for (const f of DAY_FLAGS) if (v[f] === true) got[f] = true;
     if (!Object.keys(got).length) continue;
-    days[k] && Object.keys(days[k]).length ? merged++ : added++;
-    days[k] = { ...days[k], ...got };
+    base[k] && Object.keys(base[k]).length ? merged++ : added++;
+    changes.push([k, got]);
   }
-  return { days, added, merged };
+  return { changes, added, merged };
 }
 
 function exportJson() {
@@ -794,13 +850,164 @@ document.getElementById("importFile").addEventListener("change", async e => {
     const m = mergeDays(state.days, inc.days);
     if (!confirm(`기록을 합칩니다. 새로 생기는 날 ${m.added}일, 겹치는 날 ${m.merged}일.
 겹치는 날은 칸마다 내용이 있는 쪽을 살리고, 둘 다 있으면 불러온 쪽을 씁니다. 계속할까요?`)) return;
-    state.days = m.days;
-    state.months = { ...state.months, ...inc.months };
-    if (!state.settings.birth) state.settings = inc.settings;
-    for (const f of ["antiVision", "vision"]) if (!state.settings[f]) state.settings[f] = inc.settings[f];
-    save(); render();
+    for (const [k, got] of m.changes) for (const [f, v] of Object.entries(got)) stamp(`d:${k}`, f, v);
+    for (const [k, o] of Object.entries(inc.months)) stamp(`m:${k}`, "project", o.project);
+    const adopt = !state.settings.birth;
+    for (const [f, v] of Object.entries(inc.settings)) {
+      if (v !== SETTING_DEFAULTS[f] && (adopt || ((f === "antiVision" || f === "vision") && !state.settings[f]))) stamp("s", f, v);
+    }
+    save(); saveSync(); scheduleSync(); render();
   } catch (err) { alert(`불러오지 못했습니다: ${err.message}`); }
 });
+
+/* ---------- 계정과 동기화 ----------
+   Supabase Auth와 REST를 라이브러리 없이 부른다. 기기는 바뀐 항목을 서버 함수 merge_entries로 보내고
+   (칸별 비교는 서버가 한다), 마지막으로 받은 뒤에 바뀐 항목만 받아 같은 규칙으로 합친다. */
+const SUPA = { url: "", key: "" }; /* 프로젝트 주소와 publishable 키(공개용). 비어 있으면 동기화 줄을 숨긴다. */
+const AUTH_KEY = "memento.auth";
+const SYNC_KEY = "memento.sync";
+const readJson = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+let auth = readJson(AUTH_KEY);
+var sync = { cursor: "", dirty: {}, last: "", plan: "", error: "", ...readJson(SYNC_KEY) };
+const saveSync = () => localStorage.setItem(SYNC_KEY, JSON.stringify(sync));
+
+class ApiError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
+async function api(path, { method = "GET", body, signedIn = true } = {}) {
+  if (signedIn) await freshToken();
+  const headers = { apikey: SUPA.key, "Content-Type": "application/json" };
+  if (signedIn) headers.Authorization = `Bearer ${auth.access_token}`;
+  const r = await fetch(SUPA.url + path, { method, headers, body: body && JSON.stringify(body) });
+  const text = await r.text();
+  const data = text ? JSON.parse(text) : null;
+  if (!r.ok) throw new ApiError(r.status, data?.msg || data?.message || data?.error_description || r.statusText);
+  return data;
+}
+function setAuth(d) {
+  auth = { access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + d.expires_in * 1000,
+    email: d.user?.email || auth?.email, uid: d.user?.id || auth?.uid };
+  localStorage.setItem(AUTH_KEY, JSON.stringify(auth));
+}
+async function freshToken() {
+  if (Date.now() < auth.expires_at - 60e3) return;
+  try {
+    setAuth(await api("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: { refresh_token: auth.refresh_token }, signedIn: false }));
+  } catch (e) {
+    if (e.status === 400 || e.status === 401) { forgetAuth(); throw new ApiError(401, "다시 로그인하세요"); }
+    throw e;
+  }
+}
+function forgetAuth() {
+  auth = null;
+  localStorage.removeItem(AUTH_KEY);
+  sync = { cursor: "", dirty: {}, last: "", plan: "", error: "" };
+  saveSync();
+}
+
+async function otpSend() {
+  const email = (document.getElementById("f-email")?.value || "").trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { ui.login = { step: "email", email, msg: "이메일 주소를 확인하세요" }; render(); return; }
+  ui.login = { step: "code", email, msg: "메일로 온 6자리 코드를 넣으세요" };
+  render();
+  try { await api("/auth/v1/otp", { method: "POST", body: { email, create_user: true }, signedIn: false }); }
+  catch (e) { ui.login = { step: "email", email, msg: `코드를 보내지 못했습니다: ${e.message}` }; render(); }
+}
+async function otpVerify() {
+  const token = (document.getElementById("f-code")?.value || "").replace(/\D/g, "");
+  try {
+    setAuth(await api("/auth/v1/verify", { method: "POST", body: { type: "email", email: ui.login.email, token }, signedIn: false }));
+  } catch (e) { ui.login = { ...ui.login, msg: `로그인하지 못했습니다: ${e.message}` }; render(); return; }
+  ui.login = null;
+  sync = { cursor: "", dirty: Object.fromEntries(Object.keys(state.t).map(k => [k, 1])), last: "", plan: "", error: "" };
+  saveSync();
+  render();
+  syncNow();
+}
+async function signOut() {
+  try { await api("/auth/v1/logout", { method: "POST" }); } catch (e) { console.error("로그아웃 요청 실패", e); }
+  forgetAuth();
+  render();
+}
+
+function entryOut(ek) {
+  const o = ek === "s" ? state.settings : (ek[0] === "d" ? state.days : state.months)[ek.slice(2)] || {};
+  const t = state.t[ek] || {};
+  return { key: ek, v: Object.fromEntries(Object.keys(t).map(f => [f, o[f] ?? null])), t: { ...t } };
+}
+/* 서버에서 받은 항목을 칸별로 합친다. 서버 값도 기기에 넣기 전에 CLEAN으로 거른다. */
+function applyEntry(ek, data) {
+  if (!ENTRY_KEY.test(ek) || !data || typeof data.t !== "object") return false;
+  let changed = false;
+  for (const [f, ts] of Object.entries(data.t)) {
+    const mine = (state.t[ek] || {})[f] ?? -1;
+    if (!Number.isFinite(ts) || ts <= mine) continue;
+    if (!writeField(ek, f, data.v?.[f] ?? null)) continue;
+    (state.t[ek] || (state.t[ek] = {}))[f] = ts;
+    changed = true;
+  }
+  return changed;
+}
+
+let syncTimer = 0, syncing = null;
+function scheduleSync(ms = 3000) {
+  if (!auth || !SUPA.url) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncNow, ms);
+}
+function syncNow() {
+  if (!auth || !SUPA.url) return Promise.resolve();
+  if (syncing) { scheduleSync(); return syncing; }
+  syncing = (async () => {
+    try {
+      const prof = await api(`/rest/v1/profiles?select=plan&id=eq.${auth.uid}`);
+      sync.plan = prof[0]?.plan || "free";
+      if (sync.plan !== "pro") return;
+      const out = Object.keys(sync.dirty).map(entryOut);
+      for (let i = 0; i < out.length; i += 200) await api("/rest/v1/rpc/merge_entries", { method: "POST", body: { items: out.slice(i, i + 200) } });
+      for (const e of out) if (JSON.stringify(state.t[e.key] || {}) === JSON.stringify(e.t)) delete sync.dirty[e.key];
+      /* 커밋 순서가 시각 순서와 어긋나도 놓치지 않게 5분을 겹쳐 받는다. 같은 항목을 다시 합쳐도 결과는 같다. */
+      const since = sync.cursor ? new Date(Date.parse(sync.cursor) - 5 * 60e3).toISOString() : "1970-01-01T00:00:00Z";
+      let changed = false;
+      for (let off = 0; ; off += 1000) {
+        const rows = await api(`/rest/v1/entries?select=key,data,updated_at&updated_at=gt.${encodeURIComponent(since)}&order=updated_at.asc,key.asc&limit=1000&offset=${off}`);
+        for (const r of rows) {
+          changed = applyEntry(r.key, r.data) || changed;
+          if (!sync.cursor || r.updated_at > sync.cursor) sync.cursor = r.updated_at;
+        }
+        if (rows.length < 1000) break;
+      }
+      sync.last = new Date().toISOString();
+      sync.error = "";
+      if (changed) save();
+    } catch (e) {
+      console.error("동기화 실패", e);
+      sync.error = e.status === 401 ? "다시 로그인하세요" : e instanceof TypeError ? "연결되지 않았습니다" : e.message;
+    } finally {
+      saveSync();
+      syncing = null;
+      if (document.activeElement?.tagName !== "INPUT" && !document.body.classList.contains("poster")) render();
+    }
+  })();
+  return syncing;
+}
+
+const stampText = iso => { const d = new Date(iso); return `${d.getMonth() + 1}.${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+function syncRow() {
+  if (!SUPA.url) return "";
+  if (!auth) {
+    const l = ui.login || { step: "email", email: "" };
+    const field = l.step === "code"
+      ? `<input id="f-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="6자리 코드" enterkeyhint="go">
+         <span><button class="act" data-act="otp-verify">로그인</button> <button class="act" data-act="otp-back">다시</button></span>`
+      : `<input id="f-email" type="email" autocomplete="email" value="${esc(l.email)}" placeholder="이메일로 로그인하면 기기끼리 맞춥니다" enterkeyhint="send">
+         <button class="act" data-act="otp-send">코드 받기</button>`;
+    return `<div class="kv"><span>동기화</span><div class="v">${field}${l.msg ? `<small>${esc(l.msg)}</small>` : ""}</div></div>`;
+  }
+  const status = sync.plan === "free" ? "동기화는 유료 기능입니다"
+    : sync.error ? `안 됨: ${esc(sync.error)}`
+    : sync.last ? `마지막 ${stampText(sync.last)}` : "맞추는 중";
+  return `<div class="kv"><span>동기화</span><div class="v"><span>${esc(auth.email || "")}<small>${status}</small></span>
+    <span><button class="act" data-act="sync-now">지금 맞추기</button> <button class="act" data-act="signout">로그아웃</button></span></div></div>`;
+}
 
 /* ---------- 인쇄 ----------
    화면에는 숨겨 둔 #print에 A4 한 장을 그리고 브라우저 인쇄 창을 연다. 숫자는 인쇄하는 날 기준이다. */
@@ -878,7 +1085,12 @@ function printWeek(offset) {
   window.print();
 }
 
-document.addEventListener("visibilitychange", () => { if (!document.hidden && !document.body.classList.contains("poster")) render(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  if (!document.body.classList.contains("poster")) render();
+  syncNow();
+});
+window.addEventListener("online", () => syncNow());
 window.addEventListener("resize", () => {
   if (document.activeElement?.tagName === "INPUT") return;
   if (document.body.classList.contains("poster")) renderPoster(); else render();
@@ -886,6 +1098,7 @@ window.addEventListener("resize", () => {
 render();
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(err => console.error("오프라인 준비에 실패했습니다", err));
 navigator.storage?.persist?.();
+syncNow();
 document.fonts.ready.then(() => { if (!document.body.classList.contains("poster")) render(); });
 </script>
 </body>
