@@ -54,6 +54,9 @@ main{overflow:hidden;display:flex;flex-direction:column;min-height:0}
 .duo .lead{font-size:var(--t-lead);line-height:1.12;font-weight:500}
 .duo .side p+p{margin-top:calc(var(--u)*1.2)}
 .duo .side .q{line-height:1.5}
+.gate-q{align-self:start}
+.gate-q span{display:block}
+.gate-q span+span{margin-top:calc(var(--u)*1.2)}
 .units{display:flex;gap:0;margin:calc(var(--u)*-1.6) 0 0 calc(var(--u)*-1.6);flex-wrap:wrap}
 .units button{min-height:calc(var(--u)*8);padding:0 calc(var(--u)*1.6);font-size:var(--t-body)}
 .units button[aria-pressed="true"]{background:var(--ink);color:var(--paper);font-weight:800}
@@ -173,8 +176,9 @@ body.poster #app{display:none}
 
 /* 체크인 후 빈 공간을 오늘의 문장으로 채운다 */
 .q-mid{padding-top:calc(var(--u)*4.5);max-width:44em}
-.q-mid p{line-height:1.5}
-.q-mid cite{display:block;font-style:normal;font-size:var(--t-nav);margin-top:calc(var(--u)*.8)}
+.q-mid{display:block;width:100%}
+.q-mid .qt{display:block;line-height:1.5}
+.q-mid .qw{display:block;font-style:normal;font-size:var(--t-nav);margin-top:calc(var(--u)*.8)}
 
 /* ---------- 인쇄 (A4 세로) ---------- */
 #print{display:none}
@@ -420,7 +424,9 @@ function lifeNumbers(today) {
       { n: summersLeft(today, end), unit: "남은 여름" },
       { n: daysLeft * 16, unit: "남은 깨어 있는 시간" },
     ],
-    meso: { decade, days: diffDays(today, chapterEnd), weekends: saturdaysBetween(today, chapterEnd) },
+    meso: { decade, n: [
+      diffDays(today, chapterEnd), saturdaysBetween(today, chapterEnd), summersLeft(today, chapterEnd), diffDays(today, chapterEnd) * 16,
+    ] },
     micro: { left: diffDays(today, new Date(y, 11, 31)), pct: dayOfYear / yearLen * 100 },
   };
 }
@@ -438,10 +444,12 @@ const quoteOf = today => QUOTES[dayNo(today) % QUOTES.length];
 /* 댄 코의 안티비전·비전. 비어 있지 않으면 명언과 날마다 돌아가며 나온다. */
 const AV_LABEL = "아무것도 바꾸지 않으면 오게 될 삶";
 const V_LABEL = "내가 바라는 삶";
+/* 누를 때마다 ui.lineShift가 하나씩 늘어 다음 문장으로 넘어간다. 앱을 다시 열면 오늘의 문장으로 돌아간다. */
 function lineOf(d) {
   const s = state.settings;
-  const opts = [quoteOf(d), s.antiVision && [s.antiVision, AV_LABEL], s.vision && [s.vision, V_LABEL]].filter(Boolean);
-  return opts[dayNo(d) % opts.length];
+  const mine = [s.antiVision && [s.antiVision, AV_LABEL], s.vision && [s.vision, V_LABEL]].filter(Boolean);
+  const k = mine.length + 1, n = dayNo(d) + ui.lineShift, slot = n % k;
+  return slot === 0 ? QUOTES[Math.floor(n / k) % QUOTES.length] : mine[slot - 1];
 }
 
 /* 밤에 하나씩 묻는 질문. 답과 함께 질문 문구도 저장해, 목록이 바뀌어도 지난 답의 질문은 그대로 남는다. */
@@ -465,9 +473,11 @@ const projectOf = k => (state.months[k.slice(0, 7)] || {}).project || "";
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 /* ---------- 화면 ---------- */
-const ui = { tab: "today", rite: null, page: 0, arch: "cal", month: null, day: null, setPage: "me", login: null };
+const ui = { tab: "today", rite: null, page: 0, arch: "cal", month: null, day: null, setPage: "me", login: null, lineShift: 0 };
 const view = document.getElementById("view");
 const UNIT_SHORT = ["날", "주말", "여름", "시간"];
+const MESO_LINE = [n => `${fmt(n)}일`, n => `주말 ${fmt(n)}번`, n => `여름 ${fmt(n)}번`, n => `깨어 있는 시간 ${fmt(n)}시간`];
+const mesoLine = (L, u) => `남은 ${L.meso.decade}대 ${MESO_LINE[u](L.meso.n[u])}`;
 
 /* 거대 숫자를 줄 폭에 꽉 맞춘다. 높이는 화면 높이의 maxVh를 넘지 않는다. */
 function fitMega(root = document) {
@@ -506,7 +516,7 @@ function renderToday(today, key) {
     view.innerHTML = `<div class="gate"><div class="mega" data-max-vh=".24"><span>??,???</span></div>
       <div class="duo">
         <p class="lead">오늘도<br>살아남았습니까?</p>
-        <div class="side"><p class="q">${esc(q)}</p><p>${esc(who)}</p></div>
+        <button class="side gate-q" data-act="line" aria-label="다른 문장 보기"><span class="q">${esc(q)}</span><span>${esc(who)}</span></button>
       </div></div>
       <div class="go-wrap"><button class="go" data-act="alive"><span>오늘도 안 죽고 눈을 떴다</span><span>✓</span></button></div>`;
     return;
@@ -535,11 +545,11 @@ function renderToday(today, key) {
       <p class="lead">${m.unit.replace("100세까지 ", "100세까지<br>")}</p>
       <div class="side">
         <div class="units">${UNIT_SHORT.map((s, i) => `<button data-unit="${i}" aria-pressed="${i === u}">${s}</button>`).join("")}</div>
-        <p>남은 ${L.meso.decade}대 ${fmt(L.meso.days)}일, 주말 ${fmt(L.meso.weekends)}번</p>
+        <p>${mesoLine(L, u)}</p>
         <p>${today.getFullYear()}년 D-${L.micro.left}, ${L.micro.pct.toFixed(1)}% 지남</p>
       </div>
     </div>
-    ${night ? "" : `<blockquote class="q-mid"><p>${esc(q)}</p><cite>${esc(who)}</cite></blockquote>`}
+    ${night ? "" : `<button class="q-mid" data-act="line" aria-label="다른 문장 보기"><span class="qt">${esc(q)}</span><span class="qw">${esc(who)}</span></button>`}
     <section class="sec">
       <div class="sec-head"><h2>${night ? "밤" : "아침"}<small>연속 ${streak}일 해냄</small></h2>
         <div class="switch"><button data-rite="morning" aria-pressed="${!night}">아침</button><button data-rite="night" aria-pressed="${night}">밤</button></div></div>
@@ -746,7 +756,7 @@ function renderPoster() {
   p.innerHTML = `<header class="top"><b>오늘 받은 하루</b><span>${longDate(today)}</span></header>
     <div class="mega" data-max-vh=".2"><span>${fmt(L.daysLeft)}</span></div>
     <div class="duo"><p class="lead">100세까지<br>남은 날</p>
-      <div class="side"><p>남은 ${L.meso.decade}대 ${fmt(L.meso.days)}일</p><p>${today.getFullYear()}년 D-${L.micro.left}</p></div></div>
+      <div class="side"><p>남은 ${L.meso.decade}대 ${fmt(L.meso.n[0])}일</p><p>${today.getFullYear()}년 D-${L.micro.left}</p></div></div>
     <canvas id="p-grid"></canvas><p class="q">${lines.length ? lines.join("<br>") : `${esc(q)}<br>${esc(who)}`}</p>`;
   document.body.classList.add("poster");
   fitMega(p);
@@ -778,6 +788,7 @@ view.addEventListener("click", e => {
     case "alive": setField(`d:${key}`, "alive", true); break;
     case "unalive": setField(`d:${key}`, "alive", null); break;
     case "unit": setField("s", "macroUnit", (state.settings.macroUnit + 1) % 4); break;
+    case "line": ui.lineShift++; break;
     case "done": { const k = t.dataset.day || key; setField(`d:${k}`, "oneDone", !(state.days[k] || {}).oneDone); break; }
     case "otp-send": otpSend(); return;
     case "otp-verify": otpVerify(); return;
@@ -1078,7 +1089,7 @@ function printWeek(offset) {
   printRoot.innerHTML = `<section class="sheet">
     <div class="p-top"><b>오늘 받은 하루 · 주간 기록지</b><span>${mon.getFullYear()}.${mmDate(mon)} 월 - ${mmDate(sun)} 일</span></div>
     <div class="w-head"><div><p class="n">${fmt(L.daysLeft)}</p><p class="t">이번 주 월요일, 100세까지 남은 날</p></div>
-      <div class="side"><p>남은 ${L.meso.decade}대 ${fmt(L.meso.days)}일, 주말 ${fmt(L.meso.weekends)}번</p><p>${mon.getFullYear()}년 D-${L.micro.left}, ${L.micro.pct.toFixed(1)}% 지남</p>
+      <div class="side"><p>남은 ${L.meso.decade}대 ${fmt(L.meso.n[0])}일, 주말 ${fmt(L.meso.n[1])}번</p><p>${mon.getFullYear()}년 D-${L.micro.left}, ${L.micro.pct.toFixed(1)}% 지남</p>
         <p class="q">${esc(q)}<br>${esc(who)}</p></div></div>
     ${days}
   </section>`;
