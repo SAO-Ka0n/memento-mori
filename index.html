@@ -120,6 +120,9 @@ nav button[aria-current="page"]{background:var(--ink);color:var(--paper);font-we
 .mnav button{min-width:calc(var(--u)*9);min-height:calc(var(--u)*9);font-size:var(--t-lead);text-align:center}
 .mnav button:disabled{visibility:hidden}
 .a-sum{font-size:var(--t-nav);padding:calc(var(--u)*.6) 0 calc(var(--u)*1.4)}
+.proj{display:flex;align-items:baseline;gap:calc(var(--u)*2);padding-bottom:calc(var(--u)*1.4)}
+.proj label{flex:none;font-size:var(--t-nav)}
+.proj input{flex:1;min-width:0;min-height:calc(var(--u)*7.5);border-bottom:2px solid var(--ink);font-weight:500}
 .otd button{display:flex;align-items:baseline;gap:calc(var(--u)*2);width:100%;min-height:calc(var(--u)*8);border-top:1px solid var(--ink)}
 .otd button:last-child{border-bottom:1px solid var(--ink)}
 .otd span{flex:none;font-size:var(--t-nav)}
@@ -142,17 +145,18 @@ nav button[aria-current="page"]{background:var(--ink);color:var(--paper);font-we
 .d-date{font-size:var(--t-lead);font-weight:800;letter-spacing:-.01em;padding-top:calc(var(--u)*3);line-height:1.1}
 .d-num{font-size:var(--t-nav);padding-top:calc(var(--u)*1)}
 .d-num b{font-size:var(--t-body);font-weight:800}
-.d-q{font-size:var(--t-nav);line-height:1.5;padding-top:calc(var(--u)*2.4)}
 .d-nav{margin-top:auto}
 .empty{padding-top:calc(var(--u)*8)}
 .empty p{font-size:var(--t-lead);font-weight:500;line-height:1.15}
 
 /* 설정: 라벨 열 + 값 열 */
 .set{padding-top:calc(var(--u)*3)}
-.kv{display:grid;grid-template-columns:32fr 68fr;align-items:center;min-height:calc(var(--u)*13);column-gap:calc(var(--u)*3)}
+.kv{display:grid;grid-template-columns:32fr 68fr;align-items:center;min-height:calc(var(--u)*11.5);column-gap:calc(var(--u)*3)}
 .kv>span{font-size:var(--t-nav)}
 .kv .v{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*2);flex-wrap:wrap}
 .kv input[type=date]{border-bottom:2px solid var(--ink);min-height:calc(var(--u)*9);font-size:calc(var(--u)*3.8);font-weight:500}
+.kv .v input:not([type=date]){width:100%;min-height:calc(var(--u)*8.5);border-bottom:2px solid var(--ink);font-size:var(--t-body);font-weight:500}
+.kv .v input::placeholder,.proj input::placeholder{color:var(--ink);opacity:1;font-weight:400;font-size:var(--t-nav)}
 .kv small{display:block;font-size:var(--t-nav)}
 .act{min-height:calc(var(--u)*9.5);padding:0 calc(var(--u)*2.6);border:2px solid var(--ink);font-size:var(--t-body);text-align:center}
 .act:disabled{border-style:dashed}
@@ -193,6 +197,7 @@ body.poster #app{display:none}
   .p-dec b{font-weight:800;font-size:10pt}
   .p-dec span{font-size:8pt;margin-left:2mm}
   .p-dec i{display:block;border-bottom:.25mm solid #000;height:5.6mm}
+  .p-av{font-size:8.5pt;padding-bottom:2.5mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .p-legend{display:flex;gap:6mm;font-size:8pt;padding-top:2.5mm}
   .p-legend i{display:inline-block;width:2.4mm;height:2.4mm;border:.25mm solid #000;margin-right:1.5mm;vertical-align:-.2mm}
   .p-legend .f i{background:#000}
@@ -282,19 +287,26 @@ function load() {
     const raw = localStorage.getItem(KEY);
     if (raw) return parseState(JSON.parse(raw));
   } catch (e) { console.error("저장된 데이터를 읽지 못했습니다", e); }
-  return { v: 1, settings: { birth: "", mesoMode: "age", macroUnit: 0 }, days: {} };
+  return { v: 1, settings: { birth: "", mesoMode: "age", macroUnit: 0, antiVision: "", vision: "" }, days: {}, months: {} };
 }
 function parseState(o) {
   if (!o || typeof o !== "object" || !o.settings || typeof o.days !== "object") throw new Error("형식이 맞지 않는 데이터입니다");
   const s = o.settings;
+  const str = x => typeof x === "string" ? x.trim() : "";
+  const months = o.months && typeof o.months === "object" ? o.months : {};
   return {
     v: 1,
     settings: {
       birth: /^\d{4}-\d{2}-\d{2}$/.test(s.birth || "") ? s.birth : "",
       mesoMode: s.mesoMode === "year" ? "year" : "age",
       macroUnit: [0, 1, 2, 3].includes(s.macroUnit) ? s.macroUnit : 0,
+      antiVision: str(s.antiVision),
+      vision: str(s.vision),
     },
     days: o.days,
+    months: Object.fromEntries(Object.entries(months)
+      .filter(([k, v]) => /^\d{4}-\d{2}$/.test(k) && v && str(v.project))
+      .map(([k, v]) => [k, { project: str(v.project) }])),
   };
 }
 let state = load();
@@ -369,7 +381,36 @@ function streakOf(today) {
   while ((state.days[ymd(d)] || {}).oneDone) { n++; d.setDate(d.getDate() - 1); }
   return n;
 }
-const quoteOf = today => QUOTES[Math.floor(today.getTime() / 864e5 - today.getTimezoneOffset() / 1440) % QUOTES.length];
+const dayNo = d => Math.floor(d.getTime() / 864e5 - d.getTimezoneOffset() / 1440);
+const quoteOf = today => QUOTES[dayNo(today) % QUOTES.length];
+
+/* 댄 코의 안티비전·비전. 비어 있지 않으면 명언과 날마다 돌아가며 나온다. */
+const AV_LABEL = "아무것도 바꾸지 않으면 오게 될 삶";
+const V_LABEL = "내가 바라는 삶";
+function lineOf(d) {
+  const s = state.settings;
+  const opts = [quoteOf(d), s.antiVision && [s.antiVision, AV_LABEL], s.vision && [s.vision, V_LABEL]].filter(Boolean);
+  return opts[dayNo(d) % opts.length];
+}
+
+/* 밤에 하나씩 묻는 질문. 답과 함께 질문 문구도 저장해, 목록이 바뀌어도 지난 답의 질문은 그대로 남는다. */
+const ASKS = [
+  "오늘 무엇을 피했나",
+  "참고 넘긴 불만은 무엇이었나",
+  "두려워서 하지 않은 것은",
+  "내일로 미룬 것은",
+  "남의 눈 때문에 한 일은",
+  "오늘 시간을 가장 헛되이 쓴 순간은",
+  "안 해도 됐던 일은",
+  "무엇이 나를 가장 지치게 했나",
+  "나답다고 느낀 순간은",
+  "5년 뒤에도 하고 있으면 좋을 오늘의 일은",
+  "이대로 10년이 가면 가장 후회할 습관은",
+  "지금 바꾸지 않으면 1년 뒤에도 그대로일 것은",
+  "오늘 누구에게 더 다정할 수 있었나",
+];
+const askOf = d => ASKS[(dayNo(d) * 5) % ASKS.length];
+const projectOf = k => (state.months[k.slice(0, 7)] || {}).project || "";
 const dayRec = key => state.days[key] || (state.days[key] = {});
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -409,7 +450,7 @@ function render() {
 function renderToday(today, key) {
   const L = lifeNumbers(today);
   const rec = state.days[key] || {};
-  const [q, who] = quoteOf(today);
+  const [q, who] = lineOf(today);
 
   if (!rec.alive) {
     view.innerHTML = `<div class="gate"><div class="mega" data-max-vh=".24"><span>??,???</span></div>
@@ -431,11 +472,13 @@ function renderToday(today, key) {
          <button class="check" data-act="done" aria-pressed="${!!rec.oneDone}"><span class="box">${rec.oneDone ? "✓" : ""}</span>
          <span class="what">${rec.one ? esc(rec.one) : "아침에 정한 것이 없습니다"}</span></button></div>
        <div class="field"><label for="f-relive">오늘 다시 살고 싶은 순간 하나</label>
-         <input id="f-relive" data-field="relive" value="${esc(rec.relive || "")}" placeholder="한 줄. 음성 입력도 됩니다" autocomplete="off" enterkeyhint="done"></div>`
+         <input id="f-relive" data-field="relive" value="${esc(rec.relive || "")}" placeholder="한 줄. 음성 입력도 됩니다" autocomplete="off" enterkeyhint="next"></div>
+       <div class="field"><label for="f-ask">${esc(rec.askQ || askOf(today))}</label>
+         <input id="f-ask" data-field="ask" data-ask="${esc(rec.askQ || askOf(today))}" value="${esc(rec.ask || "")}" placeholder="한 줄" autocomplete="off" enterkeyhint="done"></div>`
     : `<div class="field"><label for="f-thanks">살아 있어서 고마운 것 하나</label>
          <input id="f-thanks" data-field="thanks" value="${esc(rec.thanks || "")}" placeholder="한 줄. 음성 입력도 됩니다" autocomplete="off" enterkeyhint="next"></div>
        <div class="field"><label for="f-one">오늘이 마지막이라면 할 단 한 가지</label>
-         <input id="f-one" data-field="one" value="${esc(rec.one || "")}" placeholder="미루면 가장 아쉬울 일" autocomplete="off" enterkeyhint="done"></div>`;
+         <input id="f-one" data-field="one" value="${esc(rec.one || "")}" placeholder="${projectOf(key) ? `이달의 프로젝트: ${esc(projectOf(key))}` : "미루면 가장 아쉬울 일"}" autocomplete="off" enterkeyhint="done"></div>`;
 
   view.innerHTML = `<button class="mega mega-btn" data-act="unit" aria-label="다음 단위로"><span>${fmt(m.n)}</span></button>
     <div class="duo">
@@ -446,7 +489,7 @@ function renderToday(today, key) {
         <p>${today.getFullYear()}년 D-${L.micro.left}, ${L.micro.pct.toFixed(1)}% 지남</p>
       </div>
     </div>
-    <blockquote class="q-mid"><p>${esc(q)}</p><cite>${esc(who)}</cite></blockquote>
+    ${night ? "" : `<blockquote class="q-mid"><p>${esc(q)}</p><cite>${esc(who)}</cite></blockquote>`}
     <section class="sec">
       <div class="sec-head"><h2>${night ? "밤" : "아침"}<small>연속 ${streak}일 해냄</small></h2>
         <div class="switch"><button data-rite="morning" aria-pressed="${!night}">아침</button><button data-rite="night" aria-pressed="${night}">밤</button></div></div>
@@ -524,9 +567,9 @@ function weekIndex(birth, d) {
 
 /* ---------- 기록 ----------
    달력(비리얼 메모리처럼 한 달), 목록, 하루 한 장. 지난 날도 하루 한 장에서 고칠 수 있다. */
-const TEXT_FIELDS = ["thanks", "one", "relive"];
+const TEXT_FIELDS = ["thanks", "one", "relive", "ask"];
 const hasText = v => !!v && TEXT_FIELDS.some(f => v[f]);
-const firstText = v => v.one || v.thanks || v.relive;
+const firstText = v => v.one || v.thanks || v.relive || v.ask;
 const doneText = v => v.one ? (v.oneDone ? "해냄" : "못 함") : "";
 const ym = d => ymd(d).slice(0, 7);
 const addMonths = (s, n) => { const [y, m] = s.split("-").map(Number); return ym(new Date(y, m - 1 + n, 1)); };
@@ -572,6 +615,7 @@ function renderCalendar(today, key, head) {
   const otd = onThisDay(today);
   view.innerHTML = `${head(`<div class="mnav"><button data-month="-1" aria-label="이전 달" ${ui.month <= min ? "disabled" : ""}>←</button><h2>${y}년 ${m}월</h2><button data-month="1" aria-label="다음 달" ${ui.month >= cur ? "disabled" : ""}>→</button></div>`)}
     <p class="a-sum">기록 ${sum.rec}일 · 해냄 ${sum.done}일 · 최장 연속 ${sum.best}일</p>
+    <div class="proj"><label for="f-proj">이달의 프로젝트</label><input id="f-proj" data-project="${ui.month}" value="${esc(projectOf(ui.month))}" placeholder="한 달 동안 밀고 갈 한 가지" autocomplete="off" enterkeyhint="done"></div>
     ${otd.length ? `<div class="otd">${otd.map(o => `<button data-day="${o.k}"><span>${o.label}</span><b>${esc(firstText(o.v))}</b><span>${doneText(o.v)}</span></button>`).join("")}</div>` : ""}
     <div class="cal"><div class="wk">${["월", "화", "수", "목", "금", "토", "일"].map(w => `<span>${w}</span>`).join("")}</div><div class="days">${cells}</div></div>`;
 }
@@ -601,7 +645,6 @@ function renderList(head) {
 function renderDay(today, k) {
   const d = parseYmd(k);
   const v = state.days[k] || {};
-  const [q, who] = quoteOf(d);
   const shift = n => { const x = new Date(d); x.setDate(d.getDate() + n); return ymd(x); };
   const input = (f, label) => `<div class="field"><label for="f-${f}">${label}</label>
     <input id="f-${f}" data-field="${f}" data-day="${k}" value="${esc(v[f] || "")}" placeholder="비어 있음" autocomplete="off" enterkeyhint="next"></div>`;
@@ -612,7 +655,8 @@ function renderDay(today, k) {
     ${input("one", "단 한 가지")}
     <div class="field"><button class="check" data-act="done" data-day="${k}" aria-pressed="${!!v.oneDone}"><span class="box">${v.oneDone ? "✓" : ""}</span><span class="what">${v.oneDone ? "해냄" : "못 함"}</span></button></div>
     ${input("relive", "다시 살고 싶은 순간")}
-    <p class="d-q">${esc(q)} ${esc(who)}</p>
+    <div class="field"><label for="f-ask">${esc(v.askQ || askOf(d))}</label>
+      <input id="f-ask" data-field="ask" data-day="${k}" data-ask="${esc(v.askQ || askOf(d))}" value="${esc(v.ask || "")}" placeholder="비어 있음" autocomplete="off" enterkeyhint="done"></div>
     <div class="pager d-nav"><button data-day="${shift(-1)}" ${shift(-1) < state.settings.birth ? "disabled" : ""}>← 전날</button><span></span><button data-day="${shift(1)}" ${shift(1) > ymd(today) ? "disabled" : ""}>다음 날 →</button></div>`;
 }
 
@@ -621,6 +665,8 @@ function renderSettings(today, key) {
   const alive = (state.days[key] || {}).alive;
   view.innerHTML = `<div class="set">
     <div class="kv"><span>생년월일</span><div class="v"><input type="date" id="f-birth" value="${s.birth}" max="${key}"></div></div>
+    <div class="kv"><span>안티비전</span><div class="v"><input data-setting="antiVision" value="${esc(s.antiVision)}" placeholder="아무것도 바꾸지 않은 10년 뒤의 화요일" autocomplete="off" enterkeyhint="next"></div></div>
+    <div class="kv"><span>비전</span><div class="v"><input data-setting="vision" value="${esc(s.vision)}" placeholder="이렇게 살고 싶다, 한 줄" autocomplete="off" enterkeyhint="done"></div></div>
     <div class="kv"><span>연령대 기준</span><div class="v">
       <div class="switch"><button data-meso="age" aria-pressed="${s.mesoMode === "age"}">만 나이</button><button data-meso="year" aria-pressed="${s.mesoMode === "year"}">연 나이</button></div>
       <small>${s.mesoMode === "age" ? "생일에 나이가 바뀝니다" : "1월 1일에 바뀝니다"}</small></div></div>
@@ -639,12 +685,14 @@ function renderPoster() {
   const today = logicalToday();
   const L = lifeNumbers(today);
   const [q, who] = quoteOf(today);
+  const s = state.settings;
+  const lines = [s.antiVision && `${AV_LABEL}: ${esc(s.antiVision)}`, s.vision && `${V_LABEL}: ${esc(s.vision)}`].filter(Boolean);
   const p = document.getElementById("poster");
   p.innerHTML = `<header class="top"><b>오늘 받은 하루</b><span>${longDate(today)}</span></header>
     <div class="mega" data-max-vh=".2"><span>${fmt(L.daysLeft)}</span></div>
     <div class="duo"><p class="lead">100세까지<br>남은 날</p>
       <div class="side"><p>남은 ${L.meso.decade}대 ${fmt(L.meso.days)}일</p><p>${today.getFullYear()}년 D-${L.micro.left}</p></div></div>
-    <canvas id="p-grid"></canvas><p class="q">${esc(q)}<br>${esc(who)}</p>`;
+    <canvas id="p-grid"></canvas><p class="q">${lines.length ? lines.join("<br>") : `${esc(q)}<br>${esc(who)}`}</p>`;
   document.body.classList.add("poster");
   fitMega(p);
   drawGrid(document.getElementById("p-grid"), today, false);
@@ -686,19 +734,27 @@ view.addEventListener("click", e => {
 });
 
 view.addEventListener("input", e => {
-  const f = e.target.dataset.field;
+  const t = e.target;
+  const v = t.value.trim();
+  if (t.dataset.setting) { state.settings[t.dataset.setting] = v; save(); return; }
+  if (t.dataset.project) {
+    const m = state.months[t.dataset.project] || (state.months[t.dataset.project] = {});
+    v ? (m.project = v) : delete state.months[t.dataset.project];
+    save(); return;
+  }
+  const f = t.dataset.field;
   if (!f) return;
-  const r = dayRec(e.target.dataset.day || ymd(logicalToday()));
-  const v = e.target.value.trim();
+  const r = dayRec(t.dataset.day || ymd(logicalToday()));
   v ? (r[f] = v) : delete r[f];
+  if (f === "ask") v ? (r.askQ = t.dataset.ask) : delete r.askQ;
   save();
 });
 view.addEventListener("change", e => {
   if (e.target.id === "f-birth") { state.settings.birth = e.target.value; save(); render(); }
 });
 view.addEventListener("keydown", e => {
-  if (e.key !== "Enter" || !e.target.dataset.field) return;
-  const inputs = [...view.querySelectorAll("input[data-field]")];
+  if (e.key !== "Enter" || e.target.tagName !== "INPUT" || e.target.type === "date") return;
+  const inputs = [...view.querySelectorAll("input:not([type=date])")];
   const next = inputs[inputs.indexOf(e.target) + 1];
   next ? next.focus() : e.target.blur();
 });
@@ -712,6 +768,7 @@ function mergeDays(base, incoming) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !v || typeof v !== "object") continue;
     const got = {};
     for (const f of TEXT_FIELDS) if (typeof v[f] === "string" && v[f].trim()) got[f] = v[f].trim();
+    if (got.ask && typeof v.askQ === "string" && v.askQ.trim()) got.askQ = v.askQ.trim();
     for (const f of DAY_FLAGS) if (v[f] === true) got[f] = true;
     if (!Object.keys(got).length) continue;
     days[k] && Object.keys(days[k]).length ? merged++ : added++;
@@ -738,7 +795,9 @@ document.getElementById("importFile").addEventListener("change", async e => {
     if (!confirm(`기록을 합칩니다. 새로 생기는 날 ${m.added}일, 겹치는 날 ${m.merged}일.
 겹치는 날은 칸마다 내용이 있는 쪽을 살리고, 둘 다 있으면 불러온 쪽을 씁니다. 계속할까요?`)) return;
     state.days = m.days;
+    state.months = { ...state.months, ...inc.months };
     if (!state.settings.birth) state.settings = inc.settings;
+    for (const f of ["antiVision", "vision"]) if (!state.settings[f]) state.settings[f] = inc.settings[f];
     save(); render();
   } catch (err) { alert(`불러오지 못했습니다: ${err.message}`); }
 });
@@ -783,6 +842,7 @@ function printGrid() {
   printRoot.innerHTML = `<section class="sheet">
     <div class="p-top"><b>오늘 받은 하루 · 100년, 5,200주</b><span>${birth.getFullYear()}.${mmDate(birth)} 생 · ${today.getFullYear()}.${mmDate(today)} 인쇄</span></div>
     <div class="p-head"><span class="n">${fmt(L.daysLeft)}</span><span class="t">100세까지 남은 날<br>지난 주 ${fmt(weekStates(today).now)}칸은 채워져 있습니다</span></div>
+    ${[state.settings.antiVision, state.settings.vision].some(Boolean) ? `<p class="p-av">${[state.settings.antiVision && `바꾸지 않으면: ${esc(state.settings.antiVision)}`, state.settings.vision && `바라는 삶: ${esc(state.settings.vision)}`].filter(Boolean).join("  ·  ")}</p>` : ""}
     <div class="p-body">${svg}<div class="p-notes" style="height:${H}mm">${decs}</div></div>
     <div class="p-legend"><span class="f"><i></i>지나간 주</span><span class="c"><i></i>이번 주</span><span><i></i>남은 주. 한 주가 지나면 한 칸씩 칠합니다</span></div>
   </section>`;
@@ -820,7 +880,7 @@ function printWeek(offset) {
 
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !document.body.classList.contains("poster")) render(); });
 window.addEventListener("resize", () => {
-  if (document.activeElement?.dataset?.field) return;
+  if (document.activeElement?.tagName === "INPUT") return;
   if (document.body.classList.contains("poster")) renderPoster(); else render();
 });
 render();
