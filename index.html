@@ -62,7 +62,7 @@ main{overflow:hidden;display:flex;flex-direction:column;min-height:0}
 .units button[aria-pressed="true"]{background:var(--ink);color:var(--paper);font-weight:800}
 
 /* 섹션 라벨 + 1px 줄 */
-.sec{margin-top:auto;padding-top:calc(var(--u)*3)}
+.sec{margin-top:auto;padding-top:calc(var(--u)*2.2)}
 .sec-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid var(--ink);padding-bottom:calc(var(--u)*.8)}
 .sec-head h2{font-size:var(--t-body);font-weight:500}
 .sec-head h2 small{font-size:var(--t-nav);font-weight:400;margin-left:calc(var(--u)*2)}
@@ -100,7 +100,7 @@ nav button[aria-current="page"]{background:var(--ink);color:var(--paper);font-we
 .g-row .box:disabled{border-style:dashed;cursor:default}
 .g-row input{flex:1;min-width:0;min-height:calc(var(--u)*7.6);font-size:calc(var(--u)*3.6);font-weight:500}
 .g-row input::placeholder{color:var(--ink);opacity:1;font-weight:400;font-size:var(--t-body)}
-.g-for{display:flex;align-items:center;gap:calc(var(--u)*2);width:100%;min-height:calc(var(--u)*7.4)}
+.g-for{display:flex;align-items:center;gap:calc(var(--u)*2);width:100%;min-height:calc(var(--u)*6.4)}
 .g-for small{flex:none;font-size:var(--t-nav)}
 .g-for b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
 .g-for i{flex:none;font-style:normal;font-weight:800}
@@ -636,7 +636,8 @@ function renderToday(today, key) {
     : `<div class="field"><label for="f-thanks">살아 있어서 고마운 것 하나</label>
          <input id="f-thanks" data-field="thanks" value="${esc(rec.thanks || "")}" placeholder="한 줄. 음성 입력도 됩니다" autocomplete="off" enterkeyhint="next"></div>
        <div class="field"><label for="f-one">오늘이 마지막이라면 할 단 한 가지</label>
-         <input id="f-one" data-field="one" value="${esc(rec.one || "")}" placeholder="${projectOf(key) ? `이달의 프로젝트: ${esc(projectOf(key))}` : "미루면 가장 아쉬울 일"}" autocomplete="off" enterkeyhint="done"></div>${forRow(today, rec)}`;
+         <input id="f-one" data-field="one" value="${esc(rec.one || "")}" placeholder="${projectOf(key) ? `이달의 프로젝트: ${esc(projectOf(key))}` : "미루면 가장 아쉬울 일"}" autocomplete="off" enterkeyhint="done"></div>${forRow(today, rec)}
+       ${diaryRow(key, rec)}`;
 
   view.innerHTML = `<button class="mega mega-btn" data-act="unit" aria-label="다음 단위로"><span>${fmt(m.n)}</span></button>
     <div class="duo">
