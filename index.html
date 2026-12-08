@@ -112,6 +112,9 @@ nav button[aria-current="page"]{background:var(--ink);color:var(--paper);font-we
 .grid-wrap{flex:1;min-height:0;display:flex;flex-direction:column;padding-top:calc(var(--u)*3)}
 .grid-wrap canvas{flex:1;min-height:0;width:100%;image-rendering:pixelated}
 .legend{display:flex;gap:calc(var(--u)*4);font-size:var(--t-nav);padding:calc(var(--u)*1.8) 0 calc(var(--u)*2)}
+.life-acts{display:flex;align-items:center;gap:calc(var(--u)*1.6);padding-bottom:calc(var(--u)*2.4)}
+.life-acts span{font-size:var(--t-nav);margin-right:auto}
+.life-acts .act{padding:0 calc(var(--u)*2)}
 .legend i{display:inline-block;width:.85em;height:.85em;border:1px solid var(--ink);margin-right:.4em;vertical-align:-.08em}
 .legend .p i{background:var(--ink)}
 .legend .c i{border-width:3px}
@@ -190,11 +193,11 @@ nav button[aria-current="page"]{background:var(--ink);color:var(--paper);font-we
 .kv .v input:not([type=date]){width:100%;min-height:calc(var(--u)*8.5);border-bottom:2px solid var(--ink);font-size:var(--t-body);font-weight:500}
 .kv .v input::placeholder,.proj input::placeholder{color:var(--ink);opacity:1;font-weight:400;font-size:var(--t-nav)}
 .kv small{display:block;font-size:var(--t-nav)}
+.kv .v.login input:not([type=date]){width:calc(50% - var(--u))}
+.kv .v.login small{flex:1}
 .act{min-height:calc(var(--u)*9.5);padding:0 calc(var(--u)*2.6);border:2px solid var(--ink);font-size:var(--t-body);text-align:center}
 .act:disabled{border-style:dashed}
 .set .switch{margin:0;border:2px solid var(--ink)}
-.set .go{margin-top:calc(var(--u)*5)}
-.note{font-size:var(--t-nav);margin-top:calc(var(--u)*1.6)}
 
 /* 포스터 */
 #poster{position:fixed;inset:0;background:var(--paper);display:none;flex-direction:column;padding:calc(var(--u)*3) var(--pad) calc(var(--u)*5)}
@@ -542,7 +545,7 @@ const weekKey = d => `w:${ymd(mondayOf(d))}`;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 /* ---------- 화면 ---------- */
-const ui = { tab: "today", rite: null, page: 0, arch: "cal", month: null, day: null, setPage: "me", login: null, lineShift: 0, write: null, q: "" };
+const ui = { tab: "today", rite: null, page: 0, arch: "cal", month: null, day: null, login: null, lineShift: 0, write: null, q: "" };
 const view = document.getElementById("view");
 const UNIT_SHORT = ["날", "주말", "여름", "시간"];
 const MESO_LINE = [n => `${fmt(n)}일`, n => `주말 ${fmt(n)}번`, n => `여름 ${fmt(n)}번`, n => `깨어 있는 시간 ${fmt(n)}시간`];
@@ -675,7 +678,7 @@ function renderGoals(today) {
     return `<section class="g-sec"><div class="sec-head"><h2>${title}${filled.length ? `<small>${filled.length}개 중 ${filled.filter(g => g.done).length}개 해냄</small>` : ""}</h2></div>${rows}</section>`;
   };
   view.innerHTML = `<button class="g-top" data-go="settings"><small>궁극 · 내가 바라는 삶</small>
-      <span>${v ? esc(v) : "설정 › 나에서 비전을 적으면 여기 나옵니다"}</span></button>
+      <span>${v ? esc(v) : "설정에서 비전을 적으면 여기 나옵니다"}</span></button>
     ${levels.map(sec).join("")}`;
 }
 
@@ -683,7 +686,8 @@ function renderLife(today) {
   const L = lifeNumbers(today);
   view.innerHTML = `<div class="stats">${L.macro.map(m => `<div><b>${fmt(m.n)}</b><span>${m.unit.replace("100세까지 ", "")}</span></div>`).join("")}</div>
     <div class="grid-wrap"><canvas id="grid"></canvas>
-    <div class="legend"><span class="p"><i></i>지나간 주</span><span class="c"><i></i>이번 주</span><span class="r"><i></i>기록 있는 주</span></div></div>`;
+    <div class="legend"><span class="p"><i></i>지나간 주</span><span class="c"><i></i>이번 주</span><span class="r"><i></i>기록 있는 주</span></div></div>
+    <div class="life-acts"><span>인쇄</span><button class="act" data-act="print-grid">격자</button><button class="act" data-act="print-week" data-offset="0">이번 주</button><button class="act" data-act="print-week" data-offset="1">다음 주</button><button class="act" data-act="poster">포스터</button></div>`;
   drawGrid(document.getElementById("grid"), today, true);
 }
 
@@ -797,7 +801,6 @@ function renderCalendar(today, key, head) {
   const otd = onThisDay(today);
   view.innerHTML = `${head(`<div class="mnav"><button data-month="-1" aria-label="이전 달" ${ui.month <= min ? "disabled" : ""}>←</button><h2>${y === today.getFullYear() ? "" : `${y}년 `}${m}월</h2><button data-month="1" aria-label="다음 달" ${ui.month >= cur ? "disabled" : ""}>→</button></div>`)}
     <p class="a-sum">기록 ${sum.rec}일 · 해냄 ${sum.done}일 · 최장 연속 ${sum.best}일</p>
-    <div class="proj"><label for="f-proj">이달의 프로젝트</label><input id="f-proj" data-project="${ui.month}" value="${esc(projectOf(ui.month))}" placeholder="한 달 동안 밀고 갈 한 가지" autocomplete="off" enterkeyhint="done"></div>
     ${otd.length ? `<div class="otd">${otd.map(o => `<button data-day="${o.k}"><span>${o.label}</span><b>${esc(firstText(o.v))}</b><span>${doneText(o.v)}</span></button>`).join("")}</div>` : ""}
     <div class="cal"><div class="wk">${["월", "화", "수", "목", "금", "토", "일"].map(w => `<span>${w}</span>`).join("")}</div><div class="days">${cells}</div></div>`;
 }
@@ -878,10 +881,7 @@ function renderDay(today, k) {
 function renderSettings(today, key) {
   const s = state.settings;
   const alive = (state.days[key] || {}).alive;
-  const me = ui.setPage !== "device";
-  const head = `<div class="a-head"><div class="mnav"><h2>설정</h2></div>
-    <div class="switch"><button data-setpage="me" aria-pressed="${me}">나</button><button data-setpage="device" aria-pressed="${!me}">기기</button></div></div>`;
-  view.innerHTML = me ? `${head}<div class="set">
+  view.innerHTML = `<div class="a-head"><div class="mnav"><h2>설정</h2></div></div><div class="set">
     <div class="kv"><span>생년월일</span><div class="v"><input type="date" id="f-birth" value="${s.birth}" max="${key}"></div></div>
     <div class="kv"><span>안티비전</span><div class="v"><input data-setting="antiVision" value="${esc(s.antiVision)}" placeholder="아무것도 바꾸지 않은 10년 뒤의 화요일" autocomplete="off" enterkeyhint="next"></div></div>
     <div class="kv"><span>비전</span><div class="v"><input data-setting="vision" value="${esc(s.vision)}" placeholder="이렇게 살고 싶다, 한 줄" autocomplete="off" enterkeyhint="done"></div></div>
@@ -890,15 +890,10 @@ function renderSettings(today, key) {
       <small>${s.mesoMode === "age" ? "생일에 나이가 바뀝니다" : "1월 1일에 바뀝니다"}</small></div></div>
     <div class="kv"><span>오늘 체크인</span><div class="v"><span>${alive ? "확인함" : "아직 안 함"}</span>
       <button class="act" data-act="unalive" ${alive ? "" : "disabled"}>체크 취소</button></div></div>
-  </div>` : `${head}<div class="set">
     ${syncRow()}
     <div class="kv"><span>백업</span><div class="v"><span>${Object.keys(state.days).length}일치</span>
       <span><button class="act" data-act="export">내보내기</button> <button class="act" data-act="import">불러오기</button></span></div></div>
     <div class="kv"><span>옵시디언</span><div class="v"><span>날짜별 .md 묶음</span><button class="act" data-act="export-md">마크다운</button></div></div>
-    <div class="kv"><span>종이로 인쇄</span><div class="v"><span>
-      <button class="act" data-act="print-grid">100년 격자</button> <button class="act" data-act="print-week" data-offset="0">이번 주</button> <button class="act" data-act="print-week" data-offset="1">다음 주</button></span></div></div>
-    <button class="go" data-act="poster"><span>대기화면 포스터</span><span>→</span></button>
-    <p class="note">포스터에서 스크린샷을 찍어 잠금화면으로 쓰세요. 아무 곳이나 누르면 돌아옵니다.</p>
   </div>`;
 }
 
@@ -930,12 +925,11 @@ view.addEventListener("click", e => {
   const t = e.target.closest("button");
   if (!t) return;
   const key = ymd(logicalToday());
-  if (t.dataset.go) { ui.tab = t.dataset.go; if (ui.tab === "settings") ui.setPage = "me"; render(); return; }
+  if (t.dataset.go) { ui.tab = t.dataset.go; render(); return; }
   if (t.dataset.rite) { ui.rite = t.dataset.rite; render(); return; }
   if (t.dataset.meso) { setField("s", "mesoMode", t.dataset.meso); render(); return; }
   if (t.dataset.page) { ui.page += Number(t.dataset.page); render(); return; }
   if (t.dataset.unit) { setField("s", "macroUnit", Number(t.dataset.unit)); render(); return; }
-  if (t.dataset.setpage) { ui.setPage = t.dataset.setpage; render(); return; }
   if (t.dataset.arch) { ui.arch = t.dataset.arch; ui.page = 0; render(); return; }
   if (t.dataset.month) { ui.month = addMonths(ui.month, Number(t.dataset.month)); render(); return; }
   if (t.dataset.write) { ui.write = t.dataset.write; render(); document.getElementById("f-diary").focus(); return; }
@@ -968,6 +962,7 @@ view.addEventListener("click", e => {
     case "export-md": exportMarkdown(); return;
     case "import": document.getElementById("importFile").click(); return;
     case "poster": renderPoster(); return;
+    case "login-open": ui.login = { email: "" }; render(); document.getElementById("f-email").focus(); return;
     case "print-grid": printGrid(); return;
     case "print-week": printWeek(Number(t.dataset.offset)); return;
     default: return;
@@ -981,7 +976,6 @@ view.addEventListener("input", e => {
   if (t.id === "f-q") { ui.q = t.value; ui.page = 0; document.getElementById("find-out").innerHTML = findResults(); return; }
   if (t.id === "f-diary") document.getElementById("w-n").textContent = fmt(t.value.length);
   if (t.dataset.setting) { setField("s", t.dataset.setting, v); return; }
-  if (t.dataset.project) { setField(`m:${t.dataset.project}`, "project", v); return; }
   if (t.dataset.goal) {
     const ek = t.dataset.goal, i = Number(t.dataset.slot);
     if (!v) stamp(ek, `x${i}`, null);
@@ -1235,11 +1229,12 @@ const stampText = iso => { const d = new Date(iso); return `${d.getMonth() + 1}.
 function syncRow() {
   if (!SUPA.url) return "";
   if (!auth) {
-    const l = ui.login || { email: "" };
-    const field = `<input id="f-email" type="email" autocomplete="username" value="${esc(l.email)}" placeholder="이메일로 로그인하면 기기끼리 맞춥니다" enterkeyhint="next">
-      <input id="f-pass" type="password" autocomplete="current-password" minlength="8" placeholder="비밀번호 8자 이상" enterkeyhint="go">
-      <span><button class="act" data-act="login">로그인</button> <button class="act" data-act="signup">처음 가입</button></span>`;
-    return `<div class="kv"><span>동기화</span><div class="v">${field}${l.msg ? `<small>${esc(l.msg)}</small>` : ""}</div></div>`;
+    const l = ui.login;
+    if (!l) return `<div class="kv"><span>동기화</span><div class="v"><span>기기끼리 맞추기</span><button class="act" data-act="login-open">로그인</button></div></div>`;
+    return `<div class="kv"><span>동기화</span><div class="v login">
+      <input id="f-email" type="email" autocomplete="username" value="${esc(l.email)}" placeholder="이메일" enterkeyhint="next">
+      <input id="f-pass" type="password" autocomplete="current-password" minlength="8" placeholder="비밀번호 8자+" enterkeyhint="go">
+      <small>${esc(l.msg || "")}</small><span><button class="act" data-act="login">로그인</button> <button class="act" data-act="signup">처음 가입</button></span></div></div>`;
   }
   const status = sync.plan === "free" ? "동기화는 유료 기능입니다"
     : sync.error ? `안 됨: ${esc(sync.error)}`
