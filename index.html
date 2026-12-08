@@ -101,7 +101,8 @@ nav button[aria-current="page"]{background:var(--ink);color:var(--paper);font-we
 .g-row input{flex:1;min-width:0;min-height:calc(var(--u)*7.6);font-size:calc(var(--u)*3.6);font-weight:500}
 .g-row input::placeholder{color:var(--ink);opacity:1;font-weight:400;font-size:var(--t-body)}
 .g-for{display:flex;align-items:center;gap:calc(var(--u)*2);width:100%;min-height:calc(var(--u)*6.4)}
-.g-for small{flex:none;font-size:var(--t-nav)}
+.g-for small{flex:none;min-width:5.6em;font-size:var(--t-nav)}
+.g-for+.g-for{border-top:1px solid var(--ink)}
 .g-for b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
 .g-for i{flex:none;font-style:normal;font-weight:800}
 
