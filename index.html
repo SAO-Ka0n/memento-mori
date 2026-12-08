@@ -40,6 +40,9 @@ button{cursor:pointer;touch-action:manipulation}
 .top b{font-weight:500}
 
 main{overflow:hidden;display:flex;flex-direction:column;min-height:0}
+/* 본문이 넘치면 fitView가 --fit을 줄여 본문 글자·간격을 함께 줄인다. 그래도 넘치는 드문 크기에서만 본문이 스크롤된다. */
+#view{--u:calc(min(1.2vw, .75vh) * var(--fit, 1));--t-nav:calc(var(--u)*2.6);--t-body:calc(var(--u)*3.1);--t-lead:calc(var(--u)*5.2)}
+#view.scroll{overflow-y:auto}
 
 /* 거대 숫자 */
 .mega{white-space:nowrap;font-weight:800;line-height:.86;letter-spacing:-.025em;padding-top:calc(var(--u)*2)}
@@ -130,7 +133,7 @@ nav button[aria-current="page"]{background:var(--ink);color:var(--paper);font-we
 .entry .one{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
 .entry .lead-line{flex:1;min-width:calc(var(--u)*4);border-bottom:1px solid var(--ink);transform:translateY(-.3em)}
 .entry .st{flex:none}
-.entry .more{display:block;font-size:var(--t-nav);padding-left:calc(var(--u)*13);margin-top:calc(var(--u)*.4)}
+.entry .more{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:var(--t-nav);padding-left:calc(var(--u)*13);margin-top:calc(var(--u)*.4)}
 .pager{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--ink)}
 .pager button{min-height:calc(var(--u)*11);min-width:calc(var(--u)*18);font-size:var(--t-body)}
 .pager button:last-child{text-align:right}
@@ -803,10 +806,25 @@ function render() {
       <div class="go-wrap"><button class="go" data-go="settings"><span>${T.addBirth}</span><span>→</span></button></div>`;
     return;
   }
-  if (ui.write) { renderWrite(today, ui.write); return; }
-  ({ today: renderToday, goals: renderGoals, life: renderLife, archive: renderArchive, settings: renderSettings })[ui.tab](today, key);
+  if (ui.write) renderWrite(today, ui.write);
+  else ({ today: renderToday, goals: renderGoals, life: renderLife, archive: renderArchive, settings: renderSettings })[ui.tab](today, key);
   fitMega(view);
-  if (ui.tab === "today") fitToday();
+  if (ui.tab === "today" && !ui.write) fitToday();
+  fitView();
+}
+
+/* 기기마다 화면 비율이 달라 어떤 화면은 넘칠 수 있다. 넘치면 본문 단위를 5%씩 최대 30%까지 줄이고,
+   그래도 넘치면 본문만 스크롤되게 한다. 100년 격자는 줄어든 칸에 맞춰 다시 그린다. */
+function fitView() {
+  const over = () => view.scrollHeight > view.clientHeight + 1;
+  view.classList.remove("scroll");
+  view.style.removeProperty("--fit");
+  if (!over()) return;
+  let k = 1;
+  while (over() && k > .71) { k -= .05; view.style.setProperty("--fit", k.toFixed(2)); }
+  if (over()) view.classList.add("scroll");
+  const grid = document.getElementById("grid");
+  if (grid) drawMonths(grid, logicalToday());
 }
 
 /* 오늘 화면은 명언 길이와 줄 수에 따라 넘칠 수 있다. 넘치면 간격을 좁히고, 그래도 넘치면 명언을 숨긴다. */
@@ -1725,7 +1743,7 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("online", () => syncNow());
 window.addEventListener("resize", () => {
-  if (document.activeElement?.tagName === "INPUT") return;
+  if (["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
   if (document.body.classList.contains("poster")) renderPoster(); else render();
 });
 applyLang();
