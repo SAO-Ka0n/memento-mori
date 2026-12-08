@@ -106,3 +106,16 @@ revoke all on function public.merge_entries(jsonb) from public, anon;
 grant execute on function public.merge_entries(jsonb) to authenticated;
 revoke all on function public.is_pro() from public, anon;
 grant execute on function public.is_pro() to authenticated;
+
+-- 앱의 "계정 삭제". 로그인한 본인 계정을 지운다. profiles와 entries는 on delete cascade로 함께 지워진다.
+-- 스토어 정책(앱에서 만든 계정은 앱에서 지울 수 있어야 함) 때문에 둔다. 2026-12-08 추가.
+create or replace function public.delete_account() returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if (select auth.uid()) is null then
+    raise exception 'not signed in' using errcode = '28000';
+  end if;
+  delete from auth.users where id = (select auth.uid());
+end $$;
+revoke all on function public.delete_account() from public, anon;
+grant execute on function public.delete_account() to authenticated;

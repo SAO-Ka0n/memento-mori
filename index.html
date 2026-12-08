@@ -59,6 +59,7 @@ main{overflow:hidden;display:flex;flex-direction:column;min-height:0}
 .gate-q span+span{margin-top:calc(var(--u)*1.2)}
 .units{display:flex;gap:0;margin:calc(var(--u)*-1.6) 0 0 calc(var(--u)*-1.6);flex-wrap:wrap}
 .units button{min-height:calc(var(--u)*8);padding:0 calc(var(--u)*1.6);font-size:var(--t-body)}
+html:lang(en) .units button{padding:0 calc(var(--u)*.9)}
 .units button[aria-pressed="true"]{background:var(--ink);color:var(--paper);font-weight:800}
 
 /* 섹션 라벨 + 1px 줄 */
@@ -187,7 +188,7 @@ nav button[aria-current="page"]{background:var(--ink);color:var(--paper);font-we
 
 /* 설정: 라벨 열 + 값 열 */
 .set{padding-top:calc(var(--u)*3)}
-.kv{display:grid;grid-template-columns:32fr 68fr;align-items:center;min-height:calc(var(--u)*11.5);column-gap:calc(var(--u)*3)}
+.kv{display:grid;grid-template-columns:32fr 68fr;align-items:center;min-height:calc(var(--u)*10.5);column-gap:calc(var(--u)*3)}
 .kv>span{font-size:var(--t-nav)}
 .kv .v{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*2);flex-wrap:wrap}
 .kv input[type=date]{border-bottom:2px solid var(--ink);min-height:calc(var(--u)*9);font-size:calc(var(--u)*3.8);font-weight:500}
@@ -198,6 +199,9 @@ nav button[aria-current="page"]{background:var(--ink);color:var(--paper);font-we
 .kv .v.login small{flex:1}
 .act{min-height:calc(var(--u)*9.5);padding:0 calc(var(--u)*2.6);border:2px solid var(--ink);font-size:var(--t-body);text-align:center}
 .act:disabled{border-style:dashed}
+.set-foot{display:flex;justify-content:space-between;align-items:center;min-height:calc(var(--u)*7);font-size:var(--t-nav)}
+.set-foot a{color:var(--ink)}
+.set-foot button{text-decoration:underline;min-height:calc(var(--u)*7)}
 .set .switch{margin:0;border:2px solid var(--ink)}
 
 /* 포스터 */
@@ -292,38 +296,244 @@ const KEY = "memento.v1";
 const DAY_START_HOUR = 4;
 const NIGHT_FROM_HOUR = 17;
 
-const QUOTES = [
-  ["오늘 눈을 떴다면 오늘 하루는 덤으로 받은 것이다. 아끼지 말고 써라.", "세네카"],
-  ["인생이 짧은 게 아니다. 우리가 그 많은 시간을 흘려보낼 뿐이다.", "세네카, 「인생의 짧음에 관하여」"],
-  ["지금 당장 떠날 수도 있는 사람처럼 행동하고 말하고 생각하라.", "마르쿠스 아우렐리우스"],
-  ["만 년을 살 것처럼 굴지 마라. 죽음은 늘 곁에 있다. 살아 있는 동안 선하게 살아라.", "마르쿠스 아우렐리우스"],
-  ["미루는 동안 인생은 지나간다.", "세네카"],
-  ["아침에 일어나기 싫다면 이렇게 생각하라. 나는 사람으로서 할 일을 하러 일어난다.", "마르쿠스 아우렐리우스"],
-  ["매일 밤 스스로에게 물어라. 오늘 무엇을 고쳤는가. 어떤 잘못을 이겨 냈는가.", "세네카"],
-  ["우리를 괴롭히는 것은 일 자체가 아니라 그 일에 대한 우리의 생각이다.", "에픽테토스"],
-  ["모든 것을 마지막인 것처럼 하라.", "마르쿠스 아우렐리우스"],
-  ["내일에 기대는 사람은 오늘을 잃는다.", "세네카"],
-  ["네가 잃을 수 있는 것은 지금 이 순간뿐이다. 가진 것도 지금뿐이기 때문이다.", "마르쿠스 아우렐리우스"],
-  ["얼마나 오래 사느냐가 아니라 얼마나 잘 사느냐가 중요하다.", "세네카"],
-  ["네 손에 달린 일과 달리지 않은 일을 구분하라. 그것이 평온의 시작이다.", "에픽테토스"],
-  ["하루를 한 번의 삶처럼 살아라.", "세네카"],
-  ["곧 너는 모든 것을 잊을 것이고, 곧 모든 것이 너를 잊을 것이다.", "마르쿠스 아우렐리우스"],
-  ["기다리는 것은 시간을 버리는 가장 큰 방법이다. 오늘을 내일에 저당 잡히지 마라.", "세네카"],
-  ["무엇이 되고 싶은지 스스로에게 먼저 말하라. 그리고 해야 할 일을 하라.", "에픽테토스"],
-  ["불평 대신 이렇게 말하라. 이 일을 견딜 힘이 나에게 있다.", "마르쿠스 아우렐리우스"],
-  ["죽음을 매일 눈앞에 두어라. 그러면 비루한 생각도, 지나친 욕심도 품지 않게 된다.", "에픽테토스"],
-  ["가장 바쁜 사람이 가장 적게 산다.", "세네카"],
-  ["좋은 사람이란 어떤 사람인지 토론하지 마라. 그런 사람이 되어라.", "마르쿠스 아우렐리우스"],
-  ["우리는 모든 것을 잃을 사람처럼 두려워하고, 영원히 살 사람처럼 원한다.", "세네카"],
-  ["지나간 날은 이미 죽음의 것이다.", "세네카"],
-  ["오늘 할 수 있는 선한 일을 내일로 넘기지 마라.", "마르쿠스 아우렐리우스"],
-  ["마음이 원하는 대로가 아니라 일이 일어나는 대로 받아들여라. 그러면 평온하다.", "에픽테토스"],
-  ["길게 사는 것이 아니라 충분히 사는 것을 목표로 삼아라.", "세네카"],
-  ["시간은 가장 귀하면서 가장 쉽게 낭비된다.", "세네카"],
-  ["네 삶의 모든 행동을 마지막 행동처럼 하라.", "마르쿠스 아우렐리우스"],
-  ["살아 있다는 것은 숨 쉬고, 생각하고, 기뻐하고, 사랑할 수 있다는 뜻이다.", "마르쿠스 아우렐리우스"],
-  ["오늘 아침에 눈을 떴다. 그것만으로 이미 충분히 시작할 이유가 있다.", "오늘 받은 하루"],
-];
+/* ---------- 언어 ----------
+   한국어와 영어. 언어는 기기마다 따로 두고 동기화하지 않는다. 저장 형식(칸 이름, 기분·날씨 이모지)은 언어와 상관없다. */
+const LANG_KEY = "memento.lang";
+const QUOTES = {
+  ko: [
+    ["오늘 눈을 떴다면 오늘 하루는 덤으로 받은 것이다. 아끼지 말고 써라.", "세네카"],
+    ["인생이 짧은 게 아니다. 우리가 그 많은 시간을 흘려보낼 뿐이다.", "세네카, 「인생의 짧음에 관하여」"],
+    ["지금 당장 떠날 수도 있는 사람처럼 행동하고 말하고 생각하라.", "마르쿠스 아우렐리우스"],
+    ["만 년을 살 것처럼 굴지 마라. 죽음은 늘 곁에 있다. 살아 있는 동안 선하게 살아라.", "마르쿠스 아우렐리우스"],
+    ["미루는 동안 인생은 지나간다.", "세네카"],
+    ["아침에 일어나기 싫다면 이렇게 생각하라. 나는 사람으로서 할 일을 하러 일어난다.", "마르쿠스 아우렐리우스"],
+    ["매일 밤 스스로에게 물어라. 오늘 무엇을 고쳤는가. 어떤 잘못을 이겨 냈는가.", "세네카"],
+    ["우리를 괴롭히는 것은 일 자체가 아니라 그 일에 대한 우리의 생각이다.", "에픽테토스"],
+    ["모든 것을 마지막인 것처럼 하라.", "마르쿠스 아우렐리우스"],
+    ["내일에 기대는 사람은 오늘을 잃는다.", "세네카"],
+    ["네가 잃을 수 있는 것은 지금 이 순간뿐이다. 가진 것도 지금뿐이기 때문이다.", "마르쿠스 아우렐리우스"],
+    ["얼마나 오래 사느냐가 아니라 얼마나 잘 사느냐가 중요하다.", "세네카"],
+    ["네 손에 달린 일과 달리지 않은 일을 구분하라. 그것이 평온의 시작이다.", "에픽테토스"],
+    ["하루를 한 번의 삶처럼 살아라.", "세네카"],
+    ["곧 너는 모든 것을 잊을 것이고, 곧 모든 것이 너를 잊을 것이다.", "마르쿠스 아우렐리우스"],
+    ["기다리는 것은 시간을 버리는 가장 큰 방법이다. 오늘을 내일에 저당 잡히지 마라.", "세네카"],
+    ["무엇이 되고 싶은지 스스로에게 먼저 말하라. 그리고 해야 할 일을 하라.", "에픽테토스"],
+    ["불평 대신 이렇게 말하라. 이 일을 견딜 힘이 나에게 있다.", "마르쿠스 아우렐리우스"],
+    ["죽음을 매일 눈앞에 두어라. 그러면 비루한 생각도, 지나친 욕심도 품지 않게 된다.", "에픽테토스"],
+    ["가장 바쁜 사람이 가장 적게 산다.", "세네카"],
+    ["좋은 사람이란 어떤 사람인지 토론하지 마라. 그런 사람이 되어라.", "마르쿠스 아우렐리우스"],
+    ["우리는 모든 것을 잃을 사람처럼 두려워하고, 영원히 살 사람처럼 원한다.", "세네카"],
+    ["지나간 날은 이미 죽음의 것이다.", "세네카"],
+    ["오늘 할 수 있는 선한 일을 내일로 넘기지 마라.", "마르쿠스 아우렐리우스"],
+    ["마음이 원하는 대로가 아니라 일이 일어나는 대로 받아들여라. 그러면 평온하다.", "에픽테토스"],
+    ["길게 사는 것이 아니라 충분히 사는 것을 목표로 삼아라.", "세네카"],
+    ["시간은 가장 귀하면서 가장 쉽게 낭비된다.", "세네카"],
+    ["네 삶의 모든 행동을 마지막 행동처럼 하라.", "마르쿠스 아우렐리우스"],
+    ["살아 있다는 것은 숨 쉬고, 생각하고, 기뻐하고, 사랑할 수 있다는 뜻이다.", "마르쿠스 아우렐리우스"],
+    ["오늘 아침에 눈을 떴다. 그것만으로 이미 충분히 시작할 이유가 있다.", "오늘 받은 하루"],
+  ],
+  en: [
+    ["If you woke up today, this day is a gift. Spend it freely.", "Seneca"],
+    ["Life is not short. We simply waste a great deal of it.", "Seneca, On the Shortness of Life"],
+    ["Act, speak and think as one who could leave life at any moment.", "Marcus Aurelius"],
+    ["Do not act as if you had ten thousand years to live. Death is always near. While you live, be good.", "Marcus Aurelius"],
+    ["While we put things off, life speeds by.", "Seneca"],
+    ["When you don't want to get up, think: I am rising to do the work of a human being.", "Marcus Aurelius"],
+    ["Each night ask yourself: what did I mend today? What fault did I overcome?", "Seneca"],
+    ["We are troubled not by things, but by our opinions about them.", "Epictetus"],
+    ["Do everything as if it were your last.", "Marcus Aurelius"],
+    ["Whoever leans on tomorrow loses today.", "Seneca"],
+    ["The present moment is all you can lose, because it is all you have.", "Marcus Aurelius"],
+    ["What matters is not how long you live, but how well.", "Seneca"],
+    ["Separate what is up to you from what is not. That is where calm begins.", "Epictetus"],
+    ["Live each day as if it were a whole life.", "Seneca"],
+    ["Soon you will forget everything, and soon everything will forget you.", "Marcus Aurelius"],
+    ["Waiting is the greatest waste of life. Don't mortgage today to tomorrow.", "Seneca"],
+    ["First tell yourself what you want to be. Then do what you have to do.", "Epictetus"],
+    ["Instead of complaining, say: I have the strength to bear this.", "Marcus Aurelius"],
+    ["Keep death before your eyes every day, and you will have no base thoughts and no excess desire.", "Epictetus"],
+    ["The busiest people live the least.", "Seneca"],
+    ["Stop arguing about what a good person is. Be one.", "Marcus Aurelius"],
+    ["We fear everything like mortals and desire everything like immortals.", "Seneca"],
+    ["The days that have passed already belong to death.", "Seneca"],
+    ["Don't put off until tomorrow the good you can do today.", "Marcus Aurelius"],
+    ["Accept things as they happen, not as you wish they would. Then you will be at peace.", "Epictetus"],
+    ["Aim not to live long, but to live enough.", "Seneca"],
+    ["Time is the most precious thing we have, and the most easily wasted.", "Seneca"],
+    ["Do every act of your life as if it were your last.", "Marcus Aurelius"],
+    ["To be alive is to breathe, to think, to enjoy and to love.", "Marcus Aurelius"],
+    ["You woke up this morning. That alone is reason enough to begin.", "A Day Given"],
+  ],
+};
+/* 밤에 하나씩 묻는 질문. 답과 함께 질문 문구도 저장해, 목록이나 언어가 바뀌어도 지난 답의 질문은 그대로 남는다. */
+const ASKS = {
+  ko: ["오늘 무엇을 피했나", "참고 넘긴 불만은 무엇이었나", "두려워서 하지 않은 것은", "내일로 미룬 것은", "남의 눈 때문에 한 일은",
+    "오늘 시간을 가장 헛되이 쓴 순간은", "안 해도 됐던 일은", "무엇이 나를 가장 지치게 했나", "나답다고 느낀 순간은",
+    "5년 뒤에도 하고 있으면 좋을 오늘의 일은", "이대로 10년이 가면 가장 후회할 습관은", "지금 바꾸지 않으면 1년 뒤에도 그대로일 것은", "오늘 누구에게 더 다정할 수 있었나"],
+  en: ["What did you avoid today?", "What complaint did you swallow?", "What didn't you do out of fear?", "What did you put off until tomorrow?", "What did you do only because others were watching?",
+    "When did you waste time the most today?", "What didn't need doing at all?", "What drained you the most?", "When did you feel most like yourself?",
+    "What from today would you like to still be doing in five years?", "Which habit would you regret most after ten more years like this?", "What will be the same a year from now unless you change it?", "Who could you have been kinder to today?"],
+};
+const enDate = (d, o) => d.toLocaleDateString("en-US", o);
+const pl = (n, one, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`;
+const I18N = {
+  ko: {
+    locale: "ko-KR", app: "오늘 받은 하루",
+    tabs: { today: "오늘", goals: "목표", life: "100년", archive: "기록", settings: "설정" },
+    wd: ["일", "월", "화", "수", "목", "금", "토"],
+    wdLong: d => `${I18N.ko.wd[d.getDay()]}요일`,
+    head: d => `${d.getMonth() + 1}월 ${d.getDate()}일 ${I18N.ko.wd[d.getDay()]}요일`,
+    longDate: d => `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${I18N.ko.wd[d.getDay()]}요일`,
+    monthDay: d => `${d.getMonth() + 1}월 ${d.getDate()}일`,
+    month: (y, m, withYear) => `${withYear ? `${y}년 ` : ""}${m}월`,
+    nthDay: n => `${fmt(n)}번째 날`,
+    noBirth: "생년월일을 넣으면<br>남은 날을 셉니다.", addBirth: "생년월일 넣기",
+    weekGoal: "이번 주 목표", pickWeekGoal: "이번 주 목표 고르기", none: "고르지 않음",
+    diary: "일기", writeDiary: "일기 쓰기", diaryInfo: (n, first) => `${fmt(n)}자 · ${first}`, diaryEmpty: "더 남기고 싶은 날",
+    close: "← 닫기", mood: "기분", weather: "날씨", moods: ["신남", "좋음", "보통", "슬픔", "화남"], weathers: ["맑음", "구름", "흐림", "비", "눈"],
+    diaryPh: "오늘 있었던 일, 든 생각을 마음껏", count: (n, max) => `${fmt(n)} / ${fmt(max)}자`,
+    aliveQ: "오늘도<br>살아남았습니까?", nextLine: "다른 문장 보기", aliveGo: "오늘도 안 죽고 눈을 떴다",
+    oneSet: "아침에 정한 한 가지", noOne: "아침에 정한 것이 없습니다", relive: "오늘 다시 살고 싶은 순간 하나",
+    phVoice: "한 줄. 음성 입력도 됩니다", phLine: "한 줄",
+    thanks: "오늘도 살아 있어서 고마운 것", one: "오늘이 마지막이라면 할 단 한 가지",
+    projectPh: p => `이달의 프로젝트: ${p}`, onePh: "미루면 가장 아쉬울 일",
+    nextUnit: "다음 단위로",
+    lead: ["100세까지<br>남은 날", "남은 주말", "남은 여름", "남은 깨어 있는 시간"],
+    stat: ["남은 날", "남은 주말", "남은 여름", "남은 깨어 있는 시간"],
+    unitShort: ["날", "주말", "여름", "시간"],
+    meso: (dec, u, n) => `남은 ${dec}대 ${[`${fmt(n)}일`, `주말 ${fmt(n)}번`, `여름 ${fmt(n)}번`, `깨어 있는 시간 ${fmt(n)}시간`][u]}`,
+    yearLeft: (y, left) => `${y}년 D-${left}`,
+    yearPct: (y, left, pct) => `${y}년 D-${left}, ${pct}% 지남`,
+    morning: "아침", night: "밤", streak: n => `연속 ${n}일 해냄`,
+    yearTitle: y => `${y}년`, yearHint: "올해 이루고 싶은 것",
+    monthTitle: d => `${d.getMonth() + 1}월`, monthHint: "한 달 동안 밀고 갈 것",
+    weekTitle: (a, b) => `이번 주 ${a.getMonth() + 1}.${a.getDate()}–${b.getMonth() + 1}.${b.getDate()}`, weekHint: "이번 주에 끝낼 것",
+    done: "해냄", notDone: "못 함", oneMore: "하나 더", goalCount: (n, d) => `${n}개 중 ${d}개 해냄`,
+    ultimate: "궁극 · 내가 바라는 삶", visionEmpty: "설정에서 비전을 적으면 여기 나옵니다",
+    legend: ["지나간 주", "이번 주", "기록 있는 주"], print: "인쇄", grid: "격자", thisWeek: "이번 주", nextWeek: "다음 주", poster: "포스터",
+    arch: { cal: "달력", list: "목록", find: "찾기" }, prevMonth: "이전 달", nextMonth: "다음 달",
+    archSum: (r, d, b) => `기록 ${r}일 · 해냄 ${d}일 · 최장 연속 ${b}일`,
+    yearsAgo: i => `${i}년 전 오늘`, monthAgo: "한 달 전 오늘",
+    entries: n => `기록 ${fmt(n)}일`, noEntries: "아직 남긴<br>기록이 없습니다.", noOneSet: "정한 일 없음",
+    grateful: "고마움", relived: "다시 살 순간", older: "← 이전", newer: "다음 →",
+    find: "찾기", words: "낱말", findPh: "띄어 쓰면 모두 들어간 날",
+    findHint: "고마운 것, 단 한 가지, 다시 살 순간, 밤 질문, 일기에서 찾습니다.", found: n => `${fmt(n)}일 찾음`, notFound: "찾은 날이 없습니다.",
+    backTo: (d, arch) => arch === "find" ? "← 찾기" : `← ${d.getMonth() + 1}월 ${arch === "list" ? "목록" : "달력"}`,
+    wokeUp: "눈을 뜬 날", leftThen: "그날 100세까지 남은 날", empty: "비어 있음",
+    dayThanks: "살아 있어서 고마운 것", dayOne: "단 한 가지", dayRelive: "다시 살고 싶은 순간", prevDay: "← 전날", nextDay: "다음 날 →",
+    settings: "설정", birth: "생년월일", antiVision: "안티비전", antiPh: "아무것도 바꾸지 않은 10년 뒤의 화요일",
+    vision: "비전", visionPh: "이렇게 살고 싶다, 한 줄", mesoBy: "연령대 기준", age: "만 나이", calYear: "연 나이",
+    ageNote: "생일에 나이가 바뀝니다", yearNote: "1월 1일에 바뀝니다",
+    checkin: "오늘 체크인", checked: "확인함", notYet: "아직 안 함", uncheck: "체크 취소",
+    backup: "백업", daysCount: n => `${n}일치`, export: "내보내기", import: "불러오기",
+    obsidian: "옵시디언", mdNote: "날짜별 .md 묶음", markdown: "마크다운",
+    privacy: "개인정보 처리방침", deleteAccount: "계정 삭제",
+    sync: "동기화", syncNote: "기기끼리 맞추기", login: "로그인", signup: "처음 가입", email: "이메일", password: "비밀번호 8자+",
+    syncPaid: "동기화는 유료 기능입니다", syncErr: e => `안 됨: ${e}`, syncLast: t => `마지막 ${t}`, syncing: "맞추는 중",
+    syncNow: "지금 맞추기", logout: "로그아웃",
+    reLogin: "다시 로그인하세요", offline: "연결되지 않았습니다",
+    badEmail: "이메일 주소를 확인하세요", shortPass: "비밀번호는 8자 이상",
+    authFail: (signup, msg) => `${signup ? "가입" : "로그인"}하지 못했습니다: ${msg}`,
+    confirmOn: "가입은 됐지만 메일 확인이 켜져 있어 로그인되지 않았습니다. Supabase에서 Confirm email을 끄세요",
+    loginErrors: { "Invalid login credentials": "이메일이나 비밀번호가 틀렸습니다", "User already registered": "이미 가입한 이메일입니다. 로그인을 누르세요" },
+    deleteAsk: "계정을 지울까요? 서버에 올린 기록이 모두 지워지고 되돌릴 수 없습니다. 이 기기의 기록은 남습니다.",
+    deleteAsk2: "정말 지웁니다. 계속할까요?", deleted: "계정을 지웠습니다. 이 기기의 기록은 그대로 있습니다.",
+    deleteFail: msg => `계정을 지우지 못했습니다: ${msg}`,
+    saveFull: name => `기기 저장 공간이 가득 차서 저장하지 못했습니다. 설정에서 내보내기로 백업해 두세요. (${name})`,
+    nothingToExport: "내보낼 기록이 없습니다.",
+    mergeAsk: (a, m) => `기록을 합칩니다. 새로 생기는 날 ${a}일, 겹치는 날 ${m}일.\n겹치는 날은 칸마다 내용이 있는 쪽을 살리고, 둘 다 있으면 불러온 쪽을 씁니다. 계속할까요?`,
+    importFail: msg => `불러오지 못했습니다: ${msg}`,
+    badData: "형식이 맞지 않는 데이터입니다",
+    av: "아무것도 바꾸지 않으면 오게 될 삶", v: "내가 바라는 삶",
+    pGridTitle: "오늘 받은 하루 · 100년, 5,200주",
+    pBorn: (b, t) => `${b} 생 · ${t} 인쇄`,
+    pGridHead: n => `100세까지 남은 날<br>지난 주 ${fmt(n)}칸은 채워져 있습니다`,
+    pIfNot: "바꾸지 않으면", pWant: "바라는 삶", decade: n => `${n}대`,
+    pLegend: ["지나간 주", "이번 주", "남은 주. 한 주가 지나면 한 칸씩 칠합니다"],
+    pWeekTitle: "오늘 받은 하루 · 주간 기록지", pRange: (y, a, b) => `${y}.${a} 월 - ${b} 일`,
+    pWeekHead: "이번 주 월요일, 100세까지 남은 날", pWeekSide: (dec, n, w) => `남은 ${dec}대 ${fmt(n)}일, 주말 ${fmt(w)}번`,
+    pRows: ["눈을 떴다", "고마운 것", "단 한 가지", "다시 살 순간"],
+  },
+  en: {
+    locale: "en-US", app: "A Day Given",
+    tabs: { today: "Today", goals: "Goals", life: "100 yrs", archive: "Archive", settings: "Settings" },
+    wd: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+    wdLong: d => enDate(d, { weekday: "long" }),
+    head: d => enDate(d, { weekday: "short", month: "short", day: "numeric" }),
+    longDate: d => enDate(d, { weekday: "long", year: "numeric", month: "long", day: "numeric" }),
+    monthDay: d => enDate(d, { month: "long", day: "numeric" }),
+    month: (y, m, withYear) => enDate(new Date(y, m - 1, 1), withYear ? { year: "numeric", month: "short" } : { month: "long" }),
+    nthDay: n => `Day ${fmt(n)}`,
+    noBirth: "Enter your birth date<br>to count the days left.", addBirth: "Add birth date",
+    weekGoal: "Week goal", pickWeekGoal: "Choose this week's goal", none: "None",
+    diary: "Diary", writeDiary: "Write in diary", diaryInfo: (n, first) => `${fmt(n)} chars · ${first}`, diaryEmpty: "More to say today?",
+    close: "← Close", mood: "Mood", weather: "Weather", moods: ["Great", "Good", "Okay", "Sad", "Angry"], weathers: ["Sun", "Clouds", "Gray", "Rain", "Snow"],
+    diaryPh: "What happened, what you thought. Take your time.", count: (n, max) => `${fmt(n)} / ${fmt(max)}`,
+    aliveQ: "Still alive<br>today?", nextLine: "Show another line", aliveGo: "I woke up alive today",
+    oneSet: "This morning's one thing", noOne: "Nothing was set this morning", relive: "One moment you'd live again",
+    phVoice: "One line. Voice input works too", phLine: "One line",
+    thanks: "Grateful to be alive today for", one: "If today were your last, the one thing",
+    projectPh: p => `This month's project: ${p}`, onePh: "What you'd most regret putting off",
+    nextUnit: "Next unit",
+    lead: ["days left<br>until 100", "weekends left", "summers left", "waking hours left"],
+    stat: ["days left", "weekends left", "summers left", "waking hours left"],
+    unitShort: ["Days", "Wknd", "Smr", "Hrs"],
+    meso: (dec, u, n) => `Your ${dec}s: ${pl(n, ["day", "weekend", "summer", "waking hour"][u])} left`,
+    yearLeft: (y, left) => `${y}: ${pl(left, "day")} left`,
+    yearPct: (y, left, pct) => `${y}: ${pct}% gone`,
+    morning: "Morning", night: "Night", streak: n => `${n}-day streak`,
+    yearTitle: y => `${y}`, yearHint: "What you want this year",
+    monthTitle: d => enDate(d, { month: "long" }), monthHint: "What you'll push this month",
+    weekTitle: (a, b) => `This week ${a.getMonth() + 1}/${a.getDate()}–${b.getMonth() + 1}/${b.getDate()}`, weekHint: "What you'll finish this week",
+    done: "Done", notDone: "Not done", oneMore: "One more", goalCount: (n, d) => `${d} of ${n} done`,
+    ultimate: "Ultimate · The life I want", visionEmpty: "Write your vision in Settings to see it here",
+    legend: ["Past weeks", "This week", "Weeks with entries"], print: "Print", grid: "Grid", thisWeek: "This wk", nextWeek: "Next wk", poster: "Poster",
+    arch: { cal: "Month", list: "List", find: "Find" }, prevMonth: "Previous month", nextMonth: "Next month",
+    archSum: (r, d, b) => `${pl(r, "entry", "entries")} · ${d} done · best streak ${b}`,
+    yearsAgo: i => i === 1 ? "A year ago today" : `${i} years ago today`, monthAgo: "A month ago today",
+    entries: n => pl(n, "entry", "entries"), noEntries: "No entries<br>yet.", noOneSet: "No one thing set",
+    grateful: "Grateful", relived: "Moment to relive", older: "← Older", newer: "Newer →",
+    find: "Search", words: "Words", findPh: "Separate words to match all",
+    findHint: "Searches gratitude, the one thing, moments, night questions and the diary.", found: n => `${pl(n, "day")} found`, notFound: "No days found.",
+    backTo: (d, arch) => arch === "find" ? "← Search" : `← ${enDate(d, { month: "short" })} ${arch === "list" ? "list" : "calendar"}`,
+    wokeUp: "Woke up", leftThen: "Days left until 100 that day", empty: "Empty",
+    dayThanks: "Grateful to be alive for", dayOne: "The one thing", dayRelive: "A moment to live again", prevDay: "← Prev day", nextDay: "Next day →",
+    settings: "Settings", birth: "Birth date", antiVision: "Anti-vision", antiPh: "A Tuesday ten years out, if nothing changes",
+    vision: "Vision", visionPh: "How you want to live, in one line", mesoBy: "Decades by", age: "Birthday", calYear: "Year",
+    ageNote: "On your birthday", yearNote: "On January 1",
+    checkin: "Today's check-in", checked: "Done", notYet: "Not yet", uncheck: "Undo",
+    backup: "Backup", daysCount: n => pl(n, "day"), export: "Export", import: "Import",
+    obsidian: "Obsidian", mdNote: "One .md per day", markdown: "Markdown",
+    privacy: "Privacy policy", deleteAccount: "Delete account",
+    sync: "Sync", syncNote: "Across devices", login: "Log in", signup: "Sign up", email: "Email", password: "Password, 8+",
+    syncPaid: "Sync is a paid feature", syncErr: e => `Failed: ${e}`, syncLast: t => `Last ${t}`, syncing: "Syncing",
+    syncNow: "Sync now", logout: "Log out",
+    reLogin: "Please log in again", offline: "Not connected",
+    badEmail: "Check the email address", shortPass: "Password must be 8+ characters",
+    authFail: (signup, msg) => `Couldn't ${signup ? "sign up" : "log in"}: ${msg}`,
+    confirmOn: "Signed up, but email confirmation is on, so you are not logged in.",
+    loginErrors: { "Invalid login credentials": "Wrong email or password", "User already registered": "This email is already registered. Tap Log in" },
+    deleteAsk: "Delete your account? Everything synced to the server will be erased and can't be recovered. Entries on this device stay.",
+    deleteAsk2: "This is permanent. Continue?", deleted: "Account deleted. Entries on this device are still here.",
+    deleteFail: msg => `Couldn't delete the account: ${msg}`,
+    saveFull: name => `Device storage is full, so this wasn't saved. Export a backup in Settings. (${name})`,
+    nothingToExport: "Nothing to export.",
+    mergeAsk: (a, m) => `Merge entries: ${a} new days, ${m} overlapping days.\nFor overlapping days, each field keeps whichever side has text, and the imported side if both do. Continue?`,
+    importFail: msg => `Couldn't import: ${msg}`,
+    badData: "This file is not in the expected format",
+    av: "The life that comes if nothing changes", v: "The life I want",
+    pGridTitle: "A Day Given · 100 years, 5,200 weeks",
+    pBorn: (b, t) => `Born ${b} · Printed ${t}`,
+    pGridHead: n => `days left until 100<br>${pl(n, "past week")} filled in`,
+    pIfNot: "If nothing changes", pWant: "The life I want", decade: n => `${n}s`,
+    pLegend: ["Past weeks", "This week", "Weeks left. Fill one in as each week passes"],
+    pWeekTitle: "A Day Given · Weekly sheet", pRange: (y, a, b) => `${y}.${a} Mon - ${b} Sun`,
+    pWeekHead: "Days left until 100, as of Monday", pWeekSide: (dec, n, w) => `Your ${dec}s: ${pl(n, "day")}, ${pl(w, "weekend")} left`,
+    pRows: ["Woke up", "Grateful", "The one thing", "Moment to relive"],
+  },
+};
+let lang = I18N[localStorage.getItem(LANG_KEY)] ? localStorage.getItem(LANG_KEY) : (navigator.language || "").toLowerCase().startsWith("ko") ? "ko" : "en";
+let T = I18N[lang];
 
 const SETTING_DEFAULTS = { birth: "", mesoMode: "age", macroUnit: 0, antiVision: "", vision: "" };
 function load() {
@@ -334,7 +544,7 @@ function load() {
   return { v: 1, settings: { ...SETTING_DEFAULTS }, days: {}, months: {}, years: {}, weeks: {}, t: {} };
 }
 function parseState(o) {
-  if (!o || typeof o !== "object" || !o.settings || typeof o.days !== "object") throw new Error("형식이 맞지 않는 데이터입니다");
+  if (!o || typeof o !== "object" || !o.settings || typeof o.days !== "object") throw new Error(T.badData);
   const s = o.settings;
   const str = x => typeof x === "string" ? x.trim() : "";
   /* 달·해·주 목표는 칸 규칙(CLEAN)으로 걸러 담는다. */
@@ -375,14 +585,14 @@ const ENTRY_FIELDS = {
 /* 자유 일기. 서버는 항목 하나를 20,000바이트 미만으로 받고 한글은 글자당 3바이트라 5,000자로 자른다.
    기분·날씨는 하루 일기(haru-diary)와 같은 이모지로 저장하고 화면에는 글자로 보인다. */
 const DIARY_MAX = 5000;
-const MOODS = [["😄", "신남"], ["🙂", "좋음"], ["😐", "보통"], ["😢", "슬픔"], ["😠", "화남"]];
-const WEATHERS = [["☀️", "맑음"], ["⛅", "구름"], ["☁️", "흐림"], ["🌧️", "비"], ["❄️", "눈"]];
+const MOODS = ["😄", "🙂", "😐", "😢", "😠"];
+const WEATHERS = ["☀️", "⛅", "☁️", "🌧️", "❄️"];
 const CLEAN = {
   flag: v => v === true ? true : null,
   text: v => typeof v === "string" && v.trim() ? v.trim().slice(0, 2000) : null,
   long: v => typeof v === "string" && v.trim() ? v.trim().slice(0, DIARY_MAX) : null,
-  mood: v => MOODS.some(([e]) => e === v) ? v : null,
-  weather: v => WEATHERS.some(([e]) => e === v) ? v : null,
+  mood: v => MOODS.includes(v) ? v : null,
+  weather: v => WEATHERS.includes(v) ? v : null,
   date: v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null,
   meso: v => v === "year" || v === "age" ? v : null,
   unit: v => [0, 1, 2, 3].includes(v) ? v : null,
@@ -416,7 +626,7 @@ let saveWarned = false;
 const save = () => {
   try { localStorage.setItem(KEY, JSON.stringify(state)); saveWarned = false; }
   catch (e) {
-    if (!saveWarned) { saveWarned = true; alert(`기기 저장 공간이 가득 차서 저장하지 못했습니다. 설정 → 기기에서 내보내기로 백업해 두세요. (${e.name})`); }
+    if (!saveWarned) { saveWarned = true; alert(T.saveFull(e.name)); }
   }
 };
 
@@ -455,9 +665,7 @@ function summersLeft(today, end) {
   }
   return n;
 }
-const fmt = n => n.toLocaleString("ko-KR");
-const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
-const longDate = d => `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${WEEK[d.getDay()]}요일`;
+const fmt = n => n.toLocaleString(T.locale);
 
 function lifeNumbers(today) {
   const birth = parseYmd(state.settings.birth);
@@ -481,10 +689,7 @@ function lifeNumbers(today) {
   return {
     birth, end, lived, daysLeft,
     macro: [
-      { n: daysLeft, unit: "100세까지 남은 날" },
-      { n: saturdaysBetween(today, end), unit: "남은 주말" },
-      { n: summersLeft(today, end), unit: "남은 여름" },
-      { n: daysLeft * 16, unit: "남은 깨어 있는 시간" },
+      daysLeft, saturdaysBetween(today, end), summersLeft(today, end), daysLeft * 16,
     ],
     meso: { decade, n: [
       diffDays(today, chapterEnd), saturdaysBetween(today, chapterEnd), summersLeft(today, chapterEnd), diffDays(today, chapterEnd) * 16,
@@ -501,36 +706,18 @@ function streakOf(today) {
   return n;
 }
 const dayNo = d => Math.floor(d.getTime() / 864e5 - d.getTimezoneOffset() / 1440);
-const quoteOf = today => QUOTES[dayNo(today) % QUOTES.length];
+const quoteOf = today => QUOTES[lang][dayNo(today) % QUOTES[lang].length];
 
 /* 댄 코의 안티비전·비전. 비어 있지 않으면 명언과 날마다 돌아가며 나온다. */
-const AV_LABEL = "아무것도 바꾸지 않으면 오게 될 삶";
-const V_LABEL = "내가 바라는 삶";
 /* 누를 때마다 ui.lineShift가 하나씩 늘어 다음 문장으로 넘어간다. 앱을 다시 열면 오늘의 문장으로 돌아간다. */
 function lineOf(d) {
   const s = state.settings;
-  const mine = [s.antiVision && [s.antiVision, AV_LABEL], s.vision && [s.vision, V_LABEL]].filter(Boolean);
+  const mine = [s.antiVision && [s.antiVision, T.av], s.vision && [s.vision, T.v]].filter(Boolean);
   const k = mine.length + 1, n = dayNo(d) + ui.lineShift, slot = n % k;
-  return slot === 0 ? QUOTES[Math.floor(n / k) % QUOTES.length] : mine[slot - 1];
+  return slot === 0 ? QUOTES[lang][Math.floor(n / k) % QUOTES[lang].length] : mine[slot - 1];
 }
 
-/* 밤에 하나씩 묻는 질문. 답과 함께 질문 문구도 저장해, 목록이 바뀌어도 지난 답의 질문은 그대로 남는다. */
-const ASKS = [
-  "오늘 무엇을 피했나",
-  "참고 넘긴 불만은 무엇이었나",
-  "두려워서 하지 않은 것은",
-  "내일로 미룬 것은",
-  "남의 눈 때문에 한 일은",
-  "오늘 시간을 가장 헛되이 쓴 순간은",
-  "안 해도 됐던 일은",
-  "무엇이 나를 가장 지치게 했나",
-  "나답다고 느낀 순간은",
-  "5년 뒤에도 하고 있으면 좋을 오늘의 일은",
-  "이대로 10년이 가면 가장 후회할 습관은",
-  "지금 바꾸지 않으면 1년 뒤에도 그대로일 것은",
-  "오늘 누구에게 더 다정할 수 있었나",
-];
-const askOf = d => ASKS[(dayNo(d) * 5) % ASKS.length];
+const askOf = d => ASKS[lang][(dayNo(d) * 5) % ASKS[lang].length];
 const projectOf = k => (state.months[k.slice(0, 7)] || {}).project || "";
 
 /* 목표: 올해·이달·이번 주에 3개씩. 이달의 1번 칸은 예전부터 쓰던 "이달의 프로젝트"다. */
@@ -551,9 +738,20 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 /* ---------- 화면 ---------- */
 const ui = { tab: "today", rite: null, page: 0, arch: "cal", month: null, day: null, login: null, lineShift: 0, write: null, q: "" };
 const view = document.getElementById("view");
-const UNIT_SHORT = ["날", "주말", "여름", "시간"];
-const MESO_LINE = [n => `${fmt(n)}일`, n => `주말 ${fmt(n)}번`, n => `여름 ${fmt(n)}번`, n => `깨어 있는 시간 ${fmt(n)}시간`];
-const mesoLine = (L, u) => `남은 ${L.meso.decade}대 ${MESO_LINE[u](L.meso.n[u])}`;
+const mesoLine = (L, u) => T.meso(L.meso.decade, u, L.meso.n[u]);
+
+function setLang(l) {
+  lang = l; T = I18N[l];
+  localStorage.setItem(LANG_KEY, l);
+  applyLang();
+  render();
+}
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.title = T.app;
+  document.querySelector("header.top b").textContent = T.app;
+  document.querySelectorAll("#tabs button").forEach(b => { b.textContent = T.tabs[b.dataset.tab]; });
+}
 
 /* 거대 숫자를 줄 폭에 꽉 맞춘다. 높이는 화면 높이의 maxVh를 넘지 않는다. */
 function fitMega(root = document) {
@@ -568,15 +766,15 @@ function fitMega(root = document) {
 function render() {
   const today = logicalToday();
   const key = ymd(today);
-  document.getElementById("m-date").textContent = `${today.getMonth() + 1}월 ${today.getDate()}일 ${WEEK[today.getDay()]}요일`;
-  document.getElementById("m-no").textContent = state.settings.birth ? `${fmt(diffDays(parseYmd(state.settings.birth), today) + 1)}번째 날` : "";
+  document.getElementById("m-date").textContent = T.head(today);
+  document.getElementById("m-no").textContent = state.settings.birth ? T.nthDay(diffDays(parseYmd(state.settings.birth), today) + 1) : "";
   document.querySelectorAll("#tabs button").forEach(b => {
     if (b.dataset.tab === ui.tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   });
 
   if (!state.settings.birth && ui.tab !== "settings") {
-    view.innerHTML = `<div class="empty"><p>생년월일을 넣으면<br>남은 날을 셉니다.</p></div>
-      <div class="go-wrap"><button class="go" data-go="settings"><span>생년월일 넣기</span><span>→</span></button></div>`;
+    view.innerHTML = `<div class="empty"><p>${T.noBirth}</p></div>
+      <div class="go-wrap"><button class="go" data-go="settings"><span>${T.addBirth}</span><span>→</span></button></div>`;
     return;
   }
   if (ui.write) { renderWrite(today, ui.write); return; }
@@ -599,25 +797,25 @@ function forRow(today, rec) {
   const gs = goalsOf(weekKey(today)).filter(g => g.text);
   if (!gs.length) return "";
   const cur = gs.find(g => g.i === rec.oneFor);
-  return `<button class="g-for" data-act="onefor" aria-label="이번 주 목표 고르기"><small>이번 주 목표</small><b>${cur ? esc(cur.text) : "고르지 않음"}</b><i>${cur ? "✓" : "→"}</i></button>`;
+  return `<button class="g-for" data-act="onefor" aria-label="${T.pickWeekGoal}"><small>${T.weekGoal}</small><b>${cur ? esc(cur.text) : T.none}</b><i>${cur ? "✓" : "→"}</i></button>`;
 }
 
 /* 밤 화면과 지난 날 한 장에서 자유 일기를 여는 한 줄. 쓴 날은 글자 수와 첫 줄을 보인다. */
 function diaryRow(k, v) {
   const first = v.diary ? v.diary.split("\n").find(l => l.trim()) : "";
-  return `<button class="g-for" data-write="${k}" aria-label="일기 쓰기"><small>일기</small><b>${v.diary ? `${fmt(v.diary.length)}자 · ${esc(first)}` : "더 남기고 싶은 날"}</b><i>→</i></button>`;
+  return `<button class="g-for" data-write="${k}" aria-label="${T.writeDiary}"><small>${T.diary}</small><b>${v.diary ? T.diaryInfo(v.diary.length, esc(first)) : T.diaryEmpty}</b><i>→</i></button>`;
 }
 
 /* 자유 일기 한 장. 기분·날씨 한 줄씩, 나머지는 글 칸이 채우고 글 칸 안에서만 스크롤한다. */
 function renderWrite(today, k) {
   const d = parseYmd(k);
   const v = state.days[k] || {};
-  const pick = (f, label, list) => `<div class="w-pick" role="group" aria-label="${label}"><span>${label}</span>${list.map(([e, n]) =>
-    `<button data-pick="${f}" data-val="${e}" data-day="${k}" aria-pressed="${v[f] === e}">${n}</button>`).join("")}</div>`;
-  view.innerHTML = `<div class="d-top"><button data-write-close>← 닫기</button><span>${longDate(d)}</span></div>
-    ${pick("mood", "기분", MOODS)}${pick("weather", "날씨", WEATHERS)}
-    <textarea id="f-diary" class="w-text" data-field="diary" data-day="${k}" maxlength="${DIARY_MAX}" placeholder="오늘 있었던 일, 든 생각을 마음껏" aria-label="일기">${esc(v.diary || "")}</textarea>
-    <p class="w-count"><span id="w-n">${fmt((v.diary || "").length)}</span> / ${fmt(DIARY_MAX)}자</p>`;
+  const pick = (f, label, list, names) => `<div class="w-pick" role="group" aria-label="${label}"><span>${label}</span>${list.map((e, i) =>
+    `<button data-pick="${f}" data-val="${e}" data-day="${k}" aria-pressed="${v[f] === e}">${names[i]}</button>`).join("")}</div>`;
+  view.innerHTML = `<div class="d-top"><button data-write-close>${T.close}</button><span>${T.longDate(d)}</span></div>
+    ${pick("mood", T.mood, MOODS, T.moods)}${pick("weather", T.weather, WEATHERS, T.weathers)}
+    <textarea id="f-diary" class="w-text" data-field="diary" data-day="${k}" maxlength="${DIARY_MAX}" placeholder="${T.diaryPh}" aria-label="${T.diary}">${esc(v.diary || "")}</textarea>
+    <p class="w-count" id="w-n">${T.count((v.diary || "").length, DIARY_MAX)}</p>`;
 }
 
 function renderToday(today, key) {
@@ -628,46 +826,45 @@ function renderToday(today, key) {
   if (!rec.alive) {
     view.innerHTML = `<div class="gate"><div class="mega" data-max-vh=".24"><span>??,???</span></div>
       <div class="duo">
-        <p class="lead">오늘도<br>살아남았습니까?</p>
-        <button class="side gate-q" data-act="line" aria-label="다른 문장 보기"><span class="q">${esc(q)}</span><span>${esc(who)}</span></button>
+        <p class="lead">${T.aliveQ}</p>
+        <button class="side gate-q" data-act="line" aria-label="${T.nextLine}"><span class="q">${esc(q)}</span><span>${esc(who)}</span></button>
       </div></div>
-      <div class="go-wrap"><button class="go" data-act="alive"><span>오늘도 안 죽고 눈을 떴다</span><span>✓</span></button></div>`;
+      <div class="go-wrap"><button class="go" data-act="alive"><span>${T.aliveGo}</span><span>✓</span></button></div>`;
     return;
   }
 
   const u = state.settings.macroUnit;
-  const m = L.macro[u];
-  const night = ui.rite ? ui.rite === "night" : new Date().getHours() >= NIGHT_FROM_HOUR || new Date().getHours() < DAY_START_HOUR;
+    const night = ui.rite ? ui.rite === "night" : new Date().getHours() >= NIGHT_FROM_HOUR || new Date().getHours() < DAY_START_HOUR;
   const streak = streakOf(today);
 
   const fields = night
-    ? `<div class="field"><label>아침에 정한 한 가지</label>
+    ? `<div class="field"><label>${T.oneSet}</label>
          <button class="check" data-act="done" aria-pressed="${!!rec.oneDone}"><span class="box">${rec.oneDone ? "✓" : ""}</span>
-         <span class="what">${rec.one ? esc(rec.one) : "아침에 정한 것이 없습니다"}</span></button></div>
-       <div class="field"><label for="f-relive">오늘 다시 살고 싶은 순간 하나</label>
-         <input id="f-relive" data-field="relive" value="${esc(rec.relive || "")}" placeholder="한 줄. 음성 입력도 됩니다" autocomplete="off" enterkeyhint="next"></div>
+         <span class="what">${rec.one ? esc(rec.one) : T.noOne}</span></button></div>
+       <div class="field"><label for="f-relive">${T.relive}</label>
+         <input id="f-relive" data-field="relive" value="${esc(rec.relive || "")}" placeholder="${T.phVoice}" autocomplete="off" enterkeyhint="next"></div>
        <div class="field"><label for="f-ask">${esc(rec.askQ || askOf(today))}</label>
-         <input id="f-ask" data-field="ask" data-ask="${esc(rec.askQ || askOf(today))}" value="${esc(rec.ask || "")}" placeholder="한 줄" autocomplete="off" enterkeyhint="done"></div>
+         <input id="f-ask" data-field="ask" data-ask="${esc(rec.askQ || askOf(today))}" value="${esc(rec.ask || "")}" placeholder="${T.phLine}" autocomplete="off" enterkeyhint="done"></div>
        ${diaryRow(key, rec)}`
-    : `<div class="field"><label for="f-thanks">살아 있어서 고마운 것 하나</label>
-         <input id="f-thanks" data-field="thanks" value="${esc(rec.thanks || "")}" placeholder="한 줄. 음성 입력도 됩니다" autocomplete="off" enterkeyhint="next"></div>
-       <div class="field"><label for="f-one">오늘이 마지막이라면 할 단 한 가지</label>
-         <input id="f-one" data-field="one" value="${esc(rec.one || "")}" placeholder="${projectOf(key) ? `이달의 프로젝트: ${esc(projectOf(key))}` : "미루면 가장 아쉬울 일"}" autocomplete="off" enterkeyhint="done"></div>${forRow(today, rec)}
+    : `<div class="field"><label for="f-thanks">${T.thanks}</label>
+         <input id="f-thanks" data-field="thanks" value="${esc(rec.thanks || "")}" placeholder="${T.phVoice}" autocomplete="off" enterkeyhint="next"></div>
+       <div class="field"><label for="f-one">${T.one}</label>
+         <input id="f-one" data-field="one" value="${esc(rec.one || "")}" placeholder="${projectOf(key) ? T.projectPh(esc(projectOf(key))) : T.onePh}" autocomplete="off" enterkeyhint="done"></div>${forRow(today, rec)}
        ${diaryRow(key, rec)}`;
 
-  view.innerHTML = `<button class="mega mega-btn" data-act="unit" aria-label="다음 단위로"><span>${fmt(m.n)}</span></button>
+  view.innerHTML = `<button class="mega mega-btn" data-act="unit" aria-label="${T.nextUnit}"><span>${fmt(L.macro[u])}</span></button>
     <div class="duo">
-      <p class="lead">${m.unit.replace("100세까지 ", "100세까지<br>")}</p>
+      <p class="lead">${T.lead[u]}</p>
       <div class="side">
-        <div class="units">${UNIT_SHORT.map((s, i) => `<button data-unit="${i}" aria-pressed="${i === u}">${s}</button>`).join("")}</div>
+        <div class="units">${T.unitShort.map((s, i) => `<button data-unit="${i}" aria-pressed="${i === u}">${s}</button>`).join("")}</div>
         <p>${mesoLine(L, u)}</p>
-        <p>${today.getFullYear()}년 D-${L.micro.left}, ${L.micro.pct.toFixed(1)}% 지남</p>
+        <p>${T.yearPct(today.getFullYear(), L.micro.left, L.micro.pct.toFixed(1))}</p>
       </div>
     </div>
-    ${night ? "" : `<button class="q-mid" data-act="line" aria-label="다른 문장 보기"><span class="qt">${esc(q)}</span><span class="qw">${esc(who)}</span></button>`}
+    ${night ? "" : `<button class="q-mid" data-act="line" aria-label="${T.nextLine}"><span class="qt">${esc(q)}</span><span class="qw">${esc(who)}</span></button>`}
     <section class="sec">
-      <div class="sec-head"><h2>${night ? "밤" : "아침"}<small>연속 ${streak}일 해냄</small></h2>
-        <div class="switch"><button data-rite="morning" aria-pressed="${!night}">아침</button><button data-rite="night" aria-pressed="${night}">밤</button></div></div>
+      <div class="sec-head"><h2>${night ? T.night : T.morning}<small>${T.streak(streak)}</small></h2>
+        <div class="switch"><button data-rite="morning" aria-pressed="${!night}">${T.morning}</button><button data-rite="night" aria-pressed="${night}">${T.night}</button></div></div>
       ${fields}
     </section>`;
 }
@@ -677,30 +874,30 @@ function renderGoals(today) {
   const mon = mondayOf(today), sun = new Date(mon);
   sun.setDate(sun.getDate() + 6);
   const levels = [
-    [`y:${today.getFullYear()}`, `${today.getFullYear()}년`, "올해 이루고 싶은 것"],
-    [`m:${ymd(today).slice(0, 7)}`, `${today.getMonth() + 1}월`, "한 달 동안 밀고 갈 것"],
-    [weekKey(today), `이번 주 ${mon.getMonth() + 1}.${mon.getDate()}–${sun.getMonth() + 1}.${sun.getDate()}`, "이번 주에 끝낼 것"],
+    [`y:${today.getFullYear()}`, T.yearTitle(today.getFullYear()), T.yearHint],
+    [`m:${ymd(today).slice(0, 7)}`, T.monthTitle(today), T.monthHint],
+    [weekKey(today), T.weekTitle(mon, sun), T.weekHint],
   ];
   const sec = ([ek, title, hint]) => {
     const gs = goalsOf(ek);
     const filled = gs.filter(g => g.text);
     const shown = gs.filter((g, n) => g.text || n === gs.findIndex(x => !x.text));
     const rows = shown.map(g => `<div class="g-row">
-        <button class="box" data-act="gdone" data-goal="${ek}" data-slot="${g.i}" aria-pressed="${g.done}" aria-label="해냄" ${g.text ? "" : "disabled"}>${g.done ? "✓" : ""}</button>
-        <input id="g-${ek}-${g.i}" data-goal="${ek}" data-slot="${g.i}" value="${esc(g.text)}" placeholder="${filled.length ? "하나 더" : hint}" autocomplete="off" enterkeyhint="next"></div>`).join("");
-    return `<section class="g-sec"><div class="sec-head"><h2>${title}${filled.length ? `<small>${filled.length}개 중 ${filled.filter(g => g.done).length}개 해냄</small>` : ""}</h2></div>${rows}</section>`;
+        <button class="box" data-act="gdone" data-goal="${ek}" data-slot="${g.i}" aria-pressed="${g.done}" aria-label="${T.done}" ${g.text ? "" : "disabled"}>${g.done ? "✓" : ""}</button>
+        <input id="g-${ek}-${g.i}" data-goal="${ek}" data-slot="${g.i}" value="${esc(g.text)}" placeholder="${filled.length ? T.oneMore : hint}" autocomplete="off" enterkeyhint="next"></div>`).join("");
+    return `<section class="g-sec"><div class="sec-head"><h2>${title}${filled.length ? `<small>${T.goalCount(filled.length, filled.filter(g => g.done).length)}</small>` : ""}</h2></div>${rows}</section>`;
   };
-  view.innerHTML = `<button class="g-top" data-go="settings"><small>궁극 · 내가 바라는 삶</small>
-      <span>${v ? esc(v) : "설정에서 비전을 적으면 여기 나옵니다"}</span></button>
+  view.innerHTML = `<button class="g-top" data-go="settings"><small>${T.ultimate}</small>
+      <span>${v ? esc(v) : T.visionEmpty}</span></button>
     ${levels.map(sec).join("")}`;
 }
 
 function renderLife(today) {
   const L = lifeNumbers(today);
-  view.innerHTML = `<div class="stats">${L.macro.map(m => `<div><b>${fmt(m.n)}</b><span>${m.unit.replace("100세까지 ", "")}</span></div>`).join("")}</div>
+  view.innerHTML = `<div class="stats">${L.macro.map((n, i) => `<div><b>${fmt(n)}</b><span>${T.stat[i]}</span></div>`).join("")}</div>
     <div class="grid-wrap"><canvas id="grid"></canvas>
-    <div class="legend"><span class="p"><i></i>지나간 주</span><span class="c"><i></i>이번 주</span><span class="r"><i></i>기록 있는 주</span></div></div>
-    <div class="life-acts"><span>인쇄</span><button class="act" data-act="print-grid">격자</button><button class="act" data-act="print-week" data-offset="0">이번 주</button><button class="act" data-act="print-week" data-offset="1">다음 주</button><button class="act" data-act="poster">포스터</button></div>`;
+    <div class="legend"><span class="p"><i></i>${T.legend[0]}</span><span class="c"><i></i>${T.legend[1]}</span><span class="r"><i></i>${T.legend[2]}</span></div></div>
+    <div class="life-acts"><span>${T.print}</span><button class="act" data-act="print-grid">${T.grid}</button><button class="act" data-act="print-week" data-offset="0">${T.thisWeek}</button><button class="act" data-act="print-week" data-offset="1">${T.nextWeek}</button><button class="act" data-act="poster">${T.poster}</button></div>`;
   drawGrid(document.getElementById("grid"), today, true);
 }
 
@@ -769,14 +966,14 @@ function weekIndex(birth, d) {
 const TEXT_FIELDS = ["thanks", "one", "relive", "ask", "diary"];
 const hasText = v => !!v && TEXT_FIELDS.some(f => v[f]);
 const firstText = v => v.one || v.thanks || v.relive || v.ask || (v.diary || "").trim().split("\n")[0];
-const doneText = v => v.one ? (v.oneDone ? "해냄" : "못 함") : "";
+const doneText = v => v.one ? (v.oneDone ? T.done : T.notDone) : "";
 const ym = d => ymd(d).slice(0, 7);
 const addMonths = (s, n) => { const [y, m] = s.split("-").map(Number); return ym(new Date(y, m - 1 + n, 1)); };
 
 function renderArchive(today, key) {
   if (ui.day) { renderDay(today, ui.day); return; }
   const head = left => `<div class="a-head">${left}
-    <div class="switch"><button data-arch="cal" aria-pressed="${ui.arch === "cal"}">달력</button><button data-arch="list" aria-pressed="${ui.arch === "list"}">목록</button><button data-arch="find" aria-pressed="${ui.arch === "find"}">찾기</button></div></div>`;
+    <div class="switch">${["cal", "list", "find"].map(a => `<button data-arch="${a}" aria-pressed="${ui.arch === a}">${T.arch[a]}</button>`).join("")}</div></div>`;
   if (ui.arch === "list") renderList(head); else if (ui.arch === "find") renderFind(head); else renderCalendar(today, key, head);
 }
 
@@ -788,8 +985,8 @@ function onThisDay(today) {
     if (d.getDate() === today.getDate() && hasText(v)) out.push({ label, k: ymd(d), v });
   };
   const by = Number(state.settings.birth.slice(0, 4));
-  for (let i = 1; today.getFullYear() - i >= by; i++) pick(`${i}년 전 오늘`, new Date(today.getFullYear() - i, today.getMonth(), today.getDate()));
-  pick("한 달 전 오늘", new Date(today.getFullYear(), today.getMonth() - 1, today.getDate()));
+  for (let i = 1; today.getFullYear() - i >= by; i++) pick(T.yearsAgo(i), new Date(today.getFullYear() - i, today.getMonth(), today.getDate()));
+  pick(T.monthAgo, new Date(today.getFullYear(), today.getMonth() - 1, today.getDate()));
   return out.slice(0, 2);
 }
 
@@ -809,52 +1006,52 @@ function renderCalendar(today, key, head) {
     if (rec) sum.rec++;
     if (v.oneDone) { sum.done++; sum.run++; sum.best = Math.max(sum.best, sum.run); } else sum.run = 0;
     const cls = [k === key && "today", rec ? "rec" : v.alive && "alive"].filter(Boolean).join(" ");
-    cells += `<button data-day="${k}" class="${cls}" aria-label="${m}월 ${d}일${rec ? `, ${esc(firstText(v))}` : ""}" ${k > key ? "disabled" : ""}><span class="n">${d}${v.oneDone ? " ✓" : ""}</span>${rec ? `<span class="s">${esc(firstText(v))}</span>` : ""}</button>`;
+    cells += `<button data-day="${k}" class="${cls}" aria-label="${T.monthDay(new Date(y, m - 1, d))}${rec ? `, ${esc(firstText(v))}` : ""}" ${k > key ? "disabled" : ""}><span class="n">${d}${v.oneDone ? " ✓" : ""}</span>${rec ? `<span class="s">${esc(firstText(v))}</span>` : ""}</button>`;
   }
   const otd = onThisDay(today);
-  view.innerHTML = `${head(`<div class="mnav"><button data-month="-1" aria-label="이전 달" ${ui.month <= min ? "disabled" : ""}>←</button><h2>${y === today.getFullYear() ? "" : `${y}년 `}${m}월</h2><button data-month="1" aria-label="다음 달" ${ui.month >= cur ? "disabled" : ""}>→</button></div>`)}
-    <p class="a-sum">기록 ${sum.rec}일 · 해냄 ${sum.done}일 · 최장 연속 ${sum.best}일</p>
+  view.innerHTML = `${head(`<div class="mnav"><button data-month="-1" aria-label="${T.prevMonth}" ${ui.month <= min ? "disabled" : ""}>←</button><h2>${T.month(y, m, y !== today.getFullYear())}</h2><button data-month="1" aria-label="${T.nextMonth}" ${ui.month >= cur ? "disabled" : ""}>→</button></div>`)}
+    <p class="a-sum">${T.archSum(sum.rec, sum.done, sum.best)}</p>
     ${otd.length ? `<div class="otd">${otd.map(o => `<button data-day="${o.k}"><span>${o.label}</span><b>${esc(firstText(o.v))}</b><span>${doneText(o.v)}</span></button>`).join("")}</div>` : ""}
-    <div class="cal"><div class="wk">${["월", "화", "수", "목", "금", "토", "일"].map(w => `<span>${w}</span>`).join("")}</div><div class="days">${cells}</div></div>`;
+    <div class="cal"><div class="wk">${[1, 2, 3, 4, 5, 6, 0].map(i => `<span>${T.wd[i]}</span>`).join("")}</div><div class="days">${cells}</div></div>`;
 }
 
 const PER_PAGE = 5;
 function renderList(head) {
   const keys = Object.keys(state.days).filter(k => hasText(state.days[k])).sort().reverse();
-  const top = head(`<div class="mnav"><h2>기록 ${fmt(keys.length)}일</h2></div>`);
-  if (!keys.length) { view.innerHTML = `${top}<div class="empty"><p>아직 남긴<br>기록이 없습니다.</p></div>`; return; }
+  const top = head(`<div class="mnav"><h2>${T.entries(keys.length)}</h2></div>`);
+  if (!keys.length) { view.innerHTML = `${top}<div class="empty"><p>${T.noEntries}</p></div>`; return; }
   const pages = Math.ceil(keys.length / PER_PAGE);
   ui.page = Math.min(ui.page, pages - 1);
   const items = keys.slice(ui.page * PER_PAGE, ui.page * PER_PAGE + PER_PAGE).map(k => {
     const v = state.days[k];
     const d = parseYmd(k);
-    const more = [v.thanks && `고마움 ${esc(v.thanks)}`, v.relive && `다시 살 순간 ${esc(v.relive)}`].filter(Boolean).join("<br>");
+    const more = [v.thanks && `${T.grateful} ${esc(v.thanks)}`, v.relive && `${T.relived} ${esc(v.relive)}`].filter(Boolean).join("<br>");
     return `<button class="entry" data-day="${k}">
-      <span class="row"><span class="d">${d.getFullYear() === new Date().getFullYear() ? "" : `${String(d.getFullYear()).slice(2)}.`}${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")} ${WEEK[d.getDay()]}</span>
-        <span class="one">${v.one ? esc(v.one) : "정한 일 없음"}</span><span class="lead-line"></span>
+      <span class="row"><span class="d">${d.getFullYear() === new Date().getFullYear() ? "" : `${String(d.getFullYear()).slice(2)}.`}${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")} ${T.wd[d.getDay()]}</span>
+        <span class="one">${v.one ? esc(v.one) : T.noOneSet}</span><span class="lead-line"></span>
         <span class="st">${doneText(v)}</span></span>
       ${more ? `<span class="more">${more}</span>` : ""}</button>`;
   }).join("");
   view.innerHTML = `${top}<div class="arch">${items}</div>
-    <div class="pager"><button data-page="1" ${ui.page >= pages - 1 ? "disabled" : ""}>← 이전</button>
-    <span>${ui.page + 1} / ${pages}</span><button data-page="-1" ${ui.page === 0 ? "disabled" : ""}>다음 →</button></div>`;
+    <div class="pager"><button data-page="1" ${ui.page >= pages - 1 ? "disabled" : ""}>${T.older}</button>
+    <span>${ui.page + 1} / ${pages}</span><button data-page="-1" ${ui.page === 0 ? "disabled" : ""}>${T.newer}</button></div>`;
 }
 
 /* 찾기: 낱말을 띄어 쓰면 모두 들어간 날만. 글자를 칠 때마다 결과 칸만 다시 그려 입력 칸의 초점을 지킨다. */
 const FIND_PER_PAGE = 4;
 function renderFind(head) {
-  view.innerHTML = `${head(`<div class="mnav"><h2>찾기</h2></div>`)}
-    <div class="proj"><label for="f-q">낱말</label><input id="f-q" value="${esc(ui.q)}" placeholder="띄어 쓰면 모두 들어간 날" autocomplete="off" enterkeyhint="search"></div>
+  view.innerHTML = `${head(`<div class="mnav"><h2>${T.find}</h2></div>`)}
+    <div class="proj"><label for="f-q">${T.words}</label><input id="f-q" value="${esc(ui.q)}" placeholder="${T.findPh}" autocomplete="off" enterkeyhint="search"></div>
     <div id="find-out" class="find-out">${findResults()}</div>`;
 }
 function findResults() {
   const words = ui.q.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return `<p class="a-sum">고마운 것, 단 한 가지, 다시 살 순간, 밤 질문, 일기에서 찾습니다.</p>`;
+  if (!words.length) return `<p class="a-sum">${T.findHint}</p>`;
   const keys = Object.keys(state.days).filter(k => {
     const hay = TEXT_FIELDS.map(f => state.days[k][f] || "").join("\n").toLowerCase();
     return words.every(w => hay.includes(w));
   }).sort().reverse();
-  if (!keys.length) return `<p class="a-sum">찾은 날이 없습니다.</p>`;
+  if (!keys.length) return `<p class="a-sum">${T.notFound}</p>`;
   const pages = Math.ceil(keys.length / FIND_PER_PAGE);
   ui.page = Math.min(ui.page, pages - 1);
   const items = keys.slice(ui.page * FIND_PER_PAGE, (ui.page + 1) * FIND_PER_PAGE).map(k => {
@@ -864,12 +1061,12 @@ function findResults() {
     const at = text.toLowerCase().indexOf(words[0]);
     const from = Math.max(0, at - 24);
     const snip = `${from ? "…" : ""}${text.slice(from, at + 60).replace(/\s+/g, " ")}${at + 60 < text.length ? "…" : ""}`;
-    return `<button class="entry" data-day="${k}"><span class="row"><span class="d">${String(d.getFullYear()).slice(2)}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")} ${WEEK[d.getDay()]}</span></span>
+    return `<button class="entry" data-day="${k}"><span class="row"><span class="d">${String(d.getFullYear()).slice(2)}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")} ${T.wd[d.getDay()]}</span></span>
       <span class="more snip">${esc(snip)}</span></button>`;
   }).join("");
-  return `<p class="a-sum">${fmt(keys.length)}일 찾음</p><div class="arch">${items}</div>
-    <div class="pager"><button data-page="1" ${ui.page >= pages - 1 ? "disabled" : ""}>← 이전</button>
-    <span>${ui.page + 1} / ${pages}</span><button data-page="-1" ${ui.page === 0 ? "disabled" : ""}>다음 →</button></div>`;
+  return `<p class="a-sum">${T.found(keys.length)}</p><div class="arch">${items}</div>
+    <div class="pager"><button data-page="1" ${ui.page >= pages - 1 ? "disabled" : ""}>${T.older}</button>
+    <span>${ui.page + 1} / ${pages}</span><button data-page="-1" ${ui.page === 0 ? "disabled" : ""}>${T.newer}</button></div>`;
 }
 
 function renderDay(today, k) {
@@ -877,36 +1074,38 @@ function renderDay(today, k) {
   const v = state.days[k] || {};
   const shift = n => { const x = new Date(d); x.setDate(d.getDate() + n); return ymd(x); };
   const input = (f, label) => `<div class="field f-day"><label for="f-${f}">${label}</label>
-    <input id="f-${f}" data-field="${f}" data-day="${k}" value="${esc(v[f] || "")}" placeholder="비어 있음" autocomplete="off" enterkeyhint="next"></div>`;
-  view.innerHTML = `<div class="d-top"><button data-back>← ${ui.arch === "find" ? "찾기" : `${d.getMonth() + 1}월 ${ui.arch === "list" ? "목록" : "달력"}`}</button><span>${v.alive ? "눈을 뜬 날" : ""}</span></div>
-    <h2 class="d-date">${longDate(d)}</h2>
-    <p class="d-num">그날 100세까지 남은 날 <b>${fmt(lifeNumbers(d).daysLeft)}</b></p>
-    ${input("thanks", "살아 있어서 고마운 것")}
-    ${input("one", "단 한 가지")}
-    <div class="field f-day"><button class="check" data-act="done" data-day="${k}" aria-pressed="${!!v.oneDone}"><span class="box">${v.oneDone ? "✓" : ""}</span><span class="what">${v.oneDone ? "해냄" : "못 함"}</span></button></div>
-    ${input("relive", "다시 살고 싶은 순간")}
+    <input id="f-${f}" data-field="${f}" data-day="${k}" value="${esc(v[f] || "")}" placeholder="${T.empty}" autocomplete="off" enterkeyhint="next"></div>`;
+  view.innerHTML = `<div class="d-top"><button data-back>${T.backTo(d, ui.arch)}</button><span>${v.alive ? T.wokeUp : ""}</span></div>
+    <h2 class="d-date">${T.longDate(d)}</h2>
+    <p class="d-num">${T.leftThen} <b>${fmt(lifeNumbers(d).daysLeft)}</b></p>
+    ${input("thanks", T.dayThanks)}
+    ${input("one", T.dayOne)}
+    <div class="field f-day"><button class="check" data-act="done" data-day="${k}" aria-pressed="${!!v.oneDone}"><span class="box">${v.oneDone ? "✓" : ""}</span><span class="what">${v.oneDone ? T.done : T.notDone}</span></button></div>
+    ${input("relive", T.dayRelive)}
     <div class="field f-day"><label for="f-ask">${esc(v.askQ || askOf(d))}</label>
-      <input id="f-ask" data-field="ask" data-day="${k}" data-ask="${esc(v.askQ || askOf(d))}" value="${esc(v.ask || "")}" placeholder="비어 있음" autocomplete="off" enterkeyhint="done"></div>
+      <input id="f-ask" data-field="ask" data-day="${k}" data-ask="${esc(v.askQ || askOf(d))}" value="${esc(v.ask || "")}" placeholder="${T.empty}" autocomplete="off" enterkeyhint="done"></div>
     ${diaryRow(k, v)}
-    <div class="pager d-nav"><button data-day="${shift(-1)}" ${shift(-1) < state.settings.birth ? "disabled" : ""}>← 전날</button><span></span><button data-day="${shift(1)}" ${shift(1) > ymd(today) ? "disabled" : ""}>다음 날 →</button></div>`;
+    <div class="pager d-nav"><button data-day="${shift(-1)}" ${shift(-1) < state.settings.birth ? "disabled" : ""}>${T.prevDay}</button><span></span><button data-day="${shift(1)}" ${shift(1) > ymd(today) ? "disabled" : ""}>${T.nextDay}</button></div>`;
 }
 
 function renderSettings(today, key) {
   const s = state.settings;
   const alive = (state.days[key] || {}).alive;
-  view.innerHTML = `<div class="a-head"><div class="mnav"><h2>설정</h2></div></div><div class="set">
-    <div class="kv"><span>생년월일</span><div class="v"><input type="date" id="f-birth" value="${s.birth}" max="${key}"></div></div>
-    <div class="kv"><span>안티비전</span><div class="v"><input data-setting="antiVision" value="${esc(s.antiVision)}" placeholder="아무것도 바꾸지 않은 10년 뒤의 화요일" autocomplete="off" enterkeyhint="next"></div></div>
-    <div class="kv"><span>비전</span><div class="v"><input data-setting="vision" value="${esc(s.vision)}" placeholder="이렇게 살고 싶다, 한 줄" autocomplete="off" enterkeyhint="done"></div></div>
-    <div class="kv"><span>연령대 기준</span><div class="v">
-      <div class="switch"><button data-meso="age" aria-pressed="${s.mesoMode === "age"}">만 나이</button><button data-meso="year" aria-pressed="${s.mesoMode === "year"}">연 나이</button></div>
-      <small>${s.mesoMode === "age" ? "생일에 나이가 바뀝니다" : "1월 1일에 바뀝니다"}</small></div></div>
-    <div class="kv"><span>오늘 체크인</span><div class="v"><span>${alive ? "확인함" : "아직 안 함"}</span>
-      <button class="act" data-act="unalive" ${alive ? "" : "disabled"}>체크 취소</button></div></div>
+  view.innerHTML = `<div class="a-head"><div class="mnav"><h2>${T.settings}</h2></div>
+    <div class="switch">${Object.entries({ ko: "한국어", en: "English" }).map(([l, n]) => `<button data-lang="${l}" lang="${l}" aria-pressed="${lang === l}">${n}</button>`).join("")}</div></div><div class="set">
+    <div class="kv"><span>${T.birth}</span><div class="v"><input type="date" id="f-birth" value="${s.birth}" max="${key}"></div></div>
+    <div class="kv"><span>${T.antiVision}</span><div class="v"><input data-setting="antiVision" value="${esc(s.antiVision)}" placeholder="${T.antiPh}" autocomplete="off" enterkeyhint="next"></div></div>
+    <div class="kv"><span>${T.vision}</span><div class="v"><input data-setting="vision" value="${esc(s.vision)}" placeholder="${T.visionPh}" autocomplete="off" enterkeyhint="done"></div></div>
+    <div class="kv"><span>${T.mesoBy}</span><div class="v">
+      <div class="switch"><button data-meso="age" aria-pressed="${s.mesoMode === "age"}">${T.age}</button><button data-meso="year" aria-pressed="${s.mesoMode === "year"}">${T.calYear}</button></div>
+      <small>${s.mesoMode === "age" ? T.ageNote : T.yearNote}</small></div></div>
+    <div class="kv"><span>${T.checkin}</span><div class="v"><span>${alive ? T.checked : T.notYet}</span>
+      <button class="act" data-act="unalive" ${alive ? "" : "disabled"}>${T.uncheck}</button></div></div>
     ${syncRow()}
-    <div class="kv"><span>백업</span><div class="v"><span>${Object.keys(state.days).length}일치</span>
-      <span><button class="act" data-act="export">내보내기</button> <button class="act" data-act="import">불러오기</button></span></div></div>
-    <div class="kv"><span>옵시디언</span><div class="v"><span>날짜별 .md 묶음</span><button class="act" data-act="export-md">마크다운</button></div></div>
+    <div class="kv"><span>${T.backup}</span><div class="v"><span>${T.daysCount(Object.keys(state.days).length)}</span>
+      <span><button class="act" data-act="export">${T.export}</button> <button class="act" data-act="import">${T.import}</button></span></div></div>
+    <div class="kv"><span>${T.obsidian}</span><div class="v"><span>${T.mdNote}</span><button class="act" data-act="export-md">${T.markdown}</button></div></div>
+    <p class="set-foot"><a href="privacy.html${lang === "en" ? "#en" : ""}">${T.privacy}</a>${auth ? `<button data-act="delete-account">${T.deleteAccount}</button>` : ""}</p>
   </div>`;
 }
 
@@ -915,12 +1114,12 @@ function renderPoster() {
   const L = lifeNumbers(today);
   const [q, who] = quoteOf(today);
   const s = state.settings;
-  const lines = [s.antiVision && `${AV_LABEL}: ${esc(s.antiVision)}`, s.vision && `${V_LABEL}: ${esc(s.vision)}`].filter(Boolean);
+  const lines = [s.antiVision && `${T.av}: ${esc(s.antiVision)}`, s.vision && `${T.v}: ${esc(s.vision)}`].filter(Boolean);
   const p = document.getElementById("poster");
-  p.innerHTML = `<header class="top"><b>오늘 받은 하루</b><span>${longDate(today)}</span></header>
+  p.innerHTML = `<header class="top"><b>${T.app}</b><span>${T.longDate(today)}</span></header>
     <div class="mega" data-max-vh=".2"><span>${fmt(L.daysLeft)}</span></div>
-    <div class="duo"><p class="lead">100세까지<br>남은 날</p>
-      <div class="side"><p>남은 ${L.meso.decade}대 ${fmt(L.meso.n[0])}일</p><p>${today.getFullYear()}년 D-${L.micro.left}</p></div></div>
+    <div class="duo"><p class="lead">${T.lead[0]}</p>
+      <div class="side"><p>${mesoLine(L, 0)}</p><p>${T.yearLeft(today.getFullYear(), L.micro.left)}</p></div></div>
     <canvas id="p-grid"></canvas><p class="q">${lines.length ? lines.join("<br>") : `${esc(q)}<br>${esc(who)}`}</p>`;
   document.body.classList.add("poster");
   fitMega(p);
@@ -940,6 +1139,7 @@ view.addEventListener("click", e => {
   const key = ymd(logicalToday());
   if (t.dataset.go) { ui.tab = t.dataset.go; render(); return; }
   if (t.dataset.rite) { ui.rite = t.dataset.rite; render(); return; }
+  if (t.dataset.lang) { setLang(t.dataset.lang); return; }
   if (t.dataset.meso) { setField("s", "mesoMode", t.dataset.meso); render(); return; }
   if (t.dataset.page) { ui.page += Number(t.dataset.page); render(); return; }
   if (t.dataset.unit) { setField("s", "macroUnit", Number(t.dataset.unit)); render(); return; }
@@ -971,6 +1171,7 @@ view.addEventListener("click", e => {
     case "signup": logIn("signup"); return;
     case "sync-now": syncNow(); return;
     case "signout": signOut(); return;
+    case "delete-account": deleteAccount(); return;
     case "export": exportJson(); return;
     case "export-md": exportMarkdown(); return;
     case "import": document.getElementById("importFile").click(); return;
@@ -987,7 +1188,7 @@ view.addEventListener("input", e => {
   const t = e.target;
   const v = t.value.trim();
   if (t.id === "f-q") { ui.q = t.value; ui.page = 0; document.getElementById("find-out").innerHTML = findResults(); return; }
-  if (t.id === "f-diary") document.getElementById("w-n").textContent = fmt(t.value.length);
+  if (t.id === "f-diary") document.getElementById("w-n").textContent = T.count(t.value.length, DIARY_MAX);
   if (t.dataset.setting) { setField("s", t.dataset.setting, v); return; }
   if (t.dataset.goal) {
     const ek = t.dataset.goal, i = Number(t.dataset.slot);
@@ -1079,7 +1280,7 @@ function exportMarkdown() {
   const files = Object.keys(state.days).sort()
     .filter(k => hasText(state.days[k]) || state.days[k].mood || state.days[k].weather)
     .map(k => ({ name: `diary/${k.slice(0, 4)}/${k}.md`, text: dayMarkdown(k, state.days[k]) }));
-  if (!files.length) { alert("내보낼 기록이 없습니다."); return; }
+  if (!files.length) { alert(T.nothingToExport); return; }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(zipStore(files));
   a.download = `memento-md-${ymd(logicalToday())}.zip`;
@@ -1094,8 +1295,7 @@ document.getElementById("importFile").addEventListener("change", async e => {
   try {
     const inc = parseState(JSON.parse(await file.text()));
     const m = mergeDays(state.days, inc.days);
-    if (!confirm(`기록을 합칩니다. 새로 생기는 날 ${m.added}일, 겹치는 날 ${m.merged}일.
-겹치는 날은 칸마다 내용이 있는 쪽을 살리고, 둘 다 있으면 불러온 쪽을 씁니다. 계속할까요?`)) return;
+    if (!confirm(T.mergeAsk(m.added, m.merged))) return;
     for (const [k, got] of m.changes) for (const [f, v] of Object.entries(got)) stamp(`d:${k}`, f, v);
     for (const p of ["m", "y", "w"]) for (const [k, o] of Object.entries(inc[BAGS[p]])) for (const [f, v] of Object.entries(o)) stamp(`${p}:${k}`, f, v);
     const adopt = !state.settings.birth;
@@ -1103,7 +1303,7 @@ document.getElementById("importFile").addEventListener("change", async e => {
       if (v !== SETTING_DEFAULTS[f] && (adopt || ((f === "antiVision" || f === "vision") && !state.settings[f]))) stamp("s", f, v);
     }
     save(); saveSync(); scheduleSync(); render();
-  } catch (err) { alert(`불러오지 못했습니다: ${err.message}`); }
+  } catch (err) { alert(T.importFail(err.message)); }
 });
 
 /* ---------- 계정과 동기화 ----------
@@ -1138,7 +1338,7 @@ async function freshToken() {
   try {
     setAuth(await api("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: { refresh_token: auth.refresh_token }, signedIn: false }));
   } catch (e) {
-    if (e.status === 400 || e.status === 401) { forgetAuth(); throw new ApiError(401, "다시 로그인하세요"); }
+    if (e.status === 400 || e.status === 401) { forgetAuth(); throw new ApiError(401, T.reLogin); }
     throw e;
   }
 }
@@ -1151,24 +1351,32 @@ function forgetAuth() {
 
 /* 이메일 + 비밀번호. Supabase에서 메일 확인(Confirm email)을 끄면 가입하자마자 로그인된다.
    메일 양식이나 발송 서버가 필요 없고, 동기화는 pro 계정만 되므로 남이 가입해도 저장할 수 없다. */
-const LOGIN_ERRORS = { "Invalid login credentials": "이메일이나 비밀번호가 틀렸습니다", "User already registered": "이미 가입한 이메일입니다. 로그인을 누르세요" };
 async function logIn(mode) {
   const email = (document.getElementById("f-email")?.value || "").trim();
   const password = document.getElementById("f-pass")?.value || "";
   const fail = msg => { ui.login = { email, msg }; render(); };
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail("이메일 주소를 확인하세요");
-  if (password.length < 8) return fail("비밀번호는 8자 이상");
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail(T.badEmail);
+  if (password.length < 8) return fail(T.shortPass);
   let d;
   try {
     d = await api(mode === "signup" ? "/auth/v1/signup" : "/auth/v1/token?grant_type=password", { method: "POST", body: { email, password }, signedIn: false });
-  } catch (e) { return fail(`${mode === "signup" ? "가입" : "로그인"}하지 못했습니다: ${LOGIN_ERRORS[e.message] || e.message}`); }
-  if (!d?.access_token) return fail("가입은 됐지만 메일 확인이 켜져 있어 로그인되지 않았습니다. Supabase에서 Confirm email을 끄세요");
+  } catch (e) { return fail(T.authFail(mode === "signup", T.loginErrors[e.message] || e.message)); }
+  if (!d?.access_token) return fail(T.confirmOn);
   setAuth(d);
   ui.login = null;
   sync = { cursor: "", dirty: Object.fromEntries(Object.keys(state.t).map(k => [k, 1])), last: "", plan: "", error: "" };
   saveSync();
   render();
   syncNow();
+}
+/* 계정과 서버 기록을 지운다(서버 함수 delete_account). 기기 안 기록은 남는다. */
+async function deleteAccount() {
+  if (!confirm(T.deleteAsk) || !confirm(T.deleteAsk2)) return;
+  try { await api("/rest/v1/rpc/delete_account", { method: "POST", body: {} }); }
+  catch (e) { alert(T.deleteFail(e.message)); return; }
+  forgetAuth();
+  alert(T.deleted);
+  render();
 }
 async function signOut() {
   try { await api("/auth/v1/logout", { method: "POST" }); } catch (e) { console.error("로그아웃 요청 실패", e); }
@@ -1228,7 +1436,7 @@ function syncNow() {
       if (changed) save();
     } catch (e) {
       console.error("동기화 실패", e);
-      sync.error = e.status === 401 ? "다시 로그인하세요" : e instanceof TypeError ? "연결되지 않았습니다" : e.message;
+      sync.error = e.status === 401 ? "reLogin" : e instanceof TypeError ? "offline" : e.message;
     } finally {
       saveSync();
       syncing = null;
@@ -1243,17 +1451,17 @@ function syncRow() {
   if (!SUPA.url) return "";
   if (!auth) {
     const l = ui.login;
-    if (!l) return `<div class="kv"><span>동기화</span><div class="v"><span>기기끼리 맞추기</span><button class="act" data-act="login-open">로그인</button></div></div>`;
-    return `<div class="kv"><span>동기화</span><div class="v login">
-      <input id="f-email" type="email" autocomplete="username" value="${esc(l.email)}" placeholder="이메일" enterkeyhint="next">
-      <input id="f-pass" type="password" autocomplete="current-password" minlength="8" placeholder="비밀번호 8자+" enterkeyhint="go">
-      <small>${esc(l.msg || "")}</small><span><button class="act" data-act="login">로그인</button> <button class="act" data-act="signup">처음 가입</button></span></div></div>`;
+    if (!l) return `<div class="kv"><span>${T.sync}</span><div class="v"><span>${T.syncNote}</span><button class="act" data-act="login-open">${T.login}</button></div></div>`;
+    return `<div class="kv"><span>${T.sync}</span><div class="v login">
+      <input id="f-email" type="email" autocomplete="username" value="${esc(l.email)}" placeholder="${T.email}" enterkeyhint="next">
+      <input id="f-pass" type="password" autocomplete="current-password" minlength="8" placeholder="${T.password}" enterkeyhint="go">
+      <small>${esc(l.msg || "")}</small><span><button class="act" data-act="login">${T.login}</button> <button class="act" data-act="signup">${T.signup}</button></span></div></div>`;
   }
-  const status = sync.plan === "free" ? "동기화는 유료 기능입니다"
-    : sync.error ? `안 됨: ${esc(sync.error)}`
-    : sync.last ? `마지막 ${stampText(sync.last)}` : "맞추는 중";
-  return `<div class="kv"><span>동기화</span><div class="v"><span>${esc(auth.email || "")}<small>${status}</small></span>
-    <span><button class="act" data-act="sync-now">지금 맞추기</button> <button class="act" data-act="signout">로그아웃</button></span></div></div>`;
+  const status = sync.plan === "free" ? T.syncPaid
+    : sync.error ? T.syncErr(esc(["reLogin", "offline"].includes(sync.error) ? T[sync.error] : sync.error))
+    : sync.last ? T.syncLast(stampText(sync.last)) : T.syncing;
+  return `<div class="kv"><span>${T.sync}</span><div class="v"><span>${esc(auth.email || "")}<small>${status}</small></span>
+    <span><button class="act" data-act="sync-now">${T.syncNow}</button> <button class="act" data-act="signout">${T.logout}</button></span></div></div>`;
 }
 
 /* ---------- 인쇄 ----------
@@ -1291,14 +1499,14 @@ function printGrid() {
   const { svg, H } = gridSvg(today, cell, gap, label);
   const decs = Array.from({ length: 10 }, (_, i) => {
     const top = (i * 10 * cell + i * gap).toFixed(2);
-    return `<div class="p-dec" style="top:${top}mm"><b>${i * 10}대</b><span>${birth.getFullYear() + i * 10}-${birth.getFullYear() + i * 10 + 9}</span><i></i><i></i><i></i></div>`;
+    return `<div class="p-dec" style="top:${top}mm"><b>${T.decade(i * 10)}</b><span>${birth.getFullYear() + i * 10}-${birth.getFullYear() + i * 10 + 9}</span><i></i><i></i><i></i></div>`;
   }).join("");
   printRoot.innerHTML = `<section class="sheet">
-    <div class="p-top"><b>오늘 받은 하루 · 100년, 5,200주</b><span>${birth.getFullYear()}.${mmDate(birth)} 생 · ${today.getFullYear()}.${mmDate(today)} 인쇄</span></div>
-    <div class="p-head"><span class="n">${fmt(L.daysLeft)}</span><span class="t">100세까지 남은 날<br>지난 주 ${fmt(weekStates(today).now)}칸은 채워져 있습니다</span></div>
-    ${[state.settings.antiVision, state.settings.vision].some(Boolean) ? `<p class="p-av">${[state.settings.antiVision && `바꾸지 않으면: ${esc(state.settings.antiVision)}`, state.settings.vision && `바라는 삶: ${esc(state.settings.vision)}`].filter(Boolean).join("  ·  ")}</p>` : ""}
+    <div class="p-top"><b>${T.pGridTitle}</b><span>${T.pBorn(`${birth.getFullYear()}.${mmDate(birth)}`, `${today.getFullYear()}.${mmDate(today)}`)}</span></div>
+    <div class="p-head"><span class="n">${fmt(L.daysLeft)}</span><span class="t">${T.pGridHead(weekStates(today).now)}</span></div>
+    ${[state.settings.antiVision, state.settings.vision].some(Boolean) ? `<p class="p-av">${[state.settings.antiVision && `${T.pIfNot}: ${esc(state.settings.antiVision)}`, state.settings.vision && `${T.pWant}: ${esc(state.settings.vision)}`].filter(Boolean).join("  ·  ")}</p>` : ""}
     <div class="p-body">${svg}<div class="p-notes" style="height:${H}mm">${decs}</div></div>
-    <div class="p-legend"><span class="f"><i></i>지나간 주</span><span class="c"><i></i>이번 주</span><span><i></i>남은 주. 한 주가 지나면 한 칸씩 칠합니다</span></div>
+    <div class="p-legend"><span class="f"><i></i>${T.pLegend[0]}</span><span class="c"><i></i>${T.pLegend[1]}</span><span><i></i>${T.pLegend[2]}</span></div>
   </section>`;
   window.print();
 }
@@ -1314,18 +1522,18 @@ function printWeek(offset) {
     const d = new Date(mon); d.setDate(d.getDate() + i);
     const left = diffDays(d, L.end);
     return `<div class="day">
-      <div class="dt"><b>${mmDate(d)}</b><span>${WEEK[d.getDay()]}요일</span><small>D-${fmt(left)}</small></div>
+      <div class="dt"><b>${mmDate(d)}</b><span>${T.wdLong(d)}</span><small>D-${fmt(left)}</small></div>
       <div class="rows">
-        <div class="ln"><em><span class="bx"></span>눈을 떴다</em></div>
-        <div class="ln"><em>고마운 것</em><i></i></div>
-        <div class="ln"><em><span class="bx"></span>단 한 가지</em><i></i></div>
-        <div class="ln"><em>다시 살 순간</em><i></i></div>
+        <div class="ln"><em><span class="bx"></span>${T.pRows[0]}</em></div>
+        <div class="ln"><em>${T.pRows[1]}</em><i></i></div>
+        <div class="ln"><em><span class="bx"></span>${T.pRows[2]}</em><i></i></div>
+        <div class="ln"><em>${T.pRows[3]}</em><i></i></div>
       </div></div>`;
   }).join("");
   printRoot.innerHTML = `<section class="sheet">
-    <div class="p-top"><b>오늘 받은 하루 · 주간 기록지</b><span>${mon.getFullYear()}.${mmDate(mon)} 월 - ${mmDate(sun)} 일</span></div>
-    <div class="w-head"><div><p class="n">${fmt(L.daysLeft)}</p><p class="t">이번 주 월요일, 100세까지 남은 날</p></div>
-      <div class="side"><p>남은 ${L.meso.decade}대 ${fmt(L.meso.n[0])}일, 주말 ${fmt(L.meso.n[1])}번</p><p>${mon.getFullYear()}년 D-${L.micro.left}, ${L.micro.pct.toFixed(1)}% 지남</p>
+    <div class="p-top"><b>${T.pWeekTitle}</b><span>${T.pRange(mon.getFullYear(), mmDate(mon), mmDate(sun))}</span></div>
+    <div class="w-head"><div><p class="n">${fmt(L.daysLeft)}</p><p class="t">${T.pWeekHead}</p></div>
+      <div class="side"><p>${T.pWeekSide(L.meso.decade, L.meso.n[0], L.meso.n[1])}</p><p>${T.yearPct(mon.getFullYear(), L.micro.left, L.micro.pct.toFixed(1))}</p>
         <p class="q">${esc(q)}<br>${esc(who)}</p></div></div>
     ${days}
   </section>`;
@@ -1342,6 +1550,7 @@ window.addEventListener("resize", () => {
   if (document.activeElement?.tagName === "INPUT") return;
   if (document.body.classList.contains("poster")) renderPoster(); else render();
 });
+applyLang();
 render();
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(err => console.error("오프라인 준비에 실패했습니다", err));
 navigator.storage?.persist?.();
