@@ -201,7 +201,10 @@ nav button[aria-current="page"]{background:var(--ink);color:var(--paper);font-we
 .kv{display:grid;grid-template-columns:32fr 68fr;align-items:center;min-height:calc(var(--u)*10.5);column-gap:calc(var(--u)*3)}
 .kv>span{font-size:var(--t-nav)}
 .kv .v{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*2);flex-wrap:wrap}
-.kv input[type=date]{border-bottom:2px solid var(--ink);min-height:calc(var(--u)*9);font-size:calc(var(--u)*3.8);font-weight:500}
+.kv .v.birth{justify-content:flex-start;gap:calc(var(--u)*1.2)}
+.kv .v.birth input[data-bpart]{width:2.4em;text-align:center;min-height:calc(var(--u)*9);font-size:calc(var(--u)*3.8)}
+.kv .v.birth input#f-by{width:3.4em}
+.kv .v.birth span{font-size:var(--t-nav)}
 .kv .v input:not([type=date]){width:100%;min-height:calc(var(--u)*8.5);border-bottom:2px solid var(--ink);font-size:var(--t-body);font-weight:500}
 .kv .v input::placeholder,.proj input::placeholder{color:var(--ink);opacity:1;font-weight:400;font-size:var(--t-nav)}
 .kv small{display:block;font-size:var(--t-nav)}
@@ -399,7 +402,7 @@ const I18N = {
     monthDay: d => `${d.getMonth() + 1}월 ${d.getDate()}일`,
     month: m => `${m}월`,
     nthDay: n => `${fmt(n)}번째 날`,
-    noBirth: "생년월일을 넣으면<br>남은 날을 셉니다.", addBirth: "생년월일 넣기",
+    noBirth: "생년월일을 넣으면<br>남은 날을 셉니다.", birthPart: ["년", "월", "일"], addBirth: "생년월일 넣기",
     weekGoal: "이번 주 목표", pickWeekGoal: "이번 주 목표 고르기", none: "고르지 않음",
     diary: "일기", writeDiary: "일기 쓰기", diaryInfo: (n, first) => `${fmt(n)}자 · ${first}`, diaryEmpty: "더 남기고 싶은 날",
     close: "← 닫기", mood: "기분", weather: "날씨", moods: ["신남", "좋음", "보통", "슬픔", "화남"], weathers: ["맑음", "구름", "흐림", "비", "눈"],
@@ -422,7 +425,7 @@ const I18N = {
     weekTitle: (a, b) => `이번 주 ${a.getMonth() + 1}.${a.getDate()}–${b.getMonth() + 1}.${b.getDate()}`, weekHint: "이번 주에 끝낼 것",
     done: "해냄", notDone: "못 함", oneMore: "하나 더", goalCount: (n, d) => `${n}개 중 ${d}개 해냄`,
     ultimate: "궁극 · 내가 바라는 삶", visionEmpty: "설정에서 비전을 적으면 여기 나옵니다",
-    legend: ["지나간 주", "이번 주", "기록 있는 주"], print: "인쇄", grid: "격자", thisWeek: "이번 주", nextWeek: "다음 주", poster: "포스터",
+    legend: ["지나간 달", "이번 달", "기록 있는 달"], print: "인쇄", grid: "격자", thisWeek: "이번 주", nextWeek: "다음 주", poster: "포스터",
     arch: { write: "쓰기", cal: "달력", list: "목록", find: "찾기" }, prevMonth: "이전 달", nextMonth: "다음 달",
     archSum: (r, d, b) => `기록 ${r}일 · 해냄 ${d}일 · 최장 연속 ${b}일`,
     yearsAgo: i => `${i}년 전 오늘`, monthAgo: "한 달 전 오늘",
@@ -479,7 +482,7 @@ const I18N = {
     monthDay: d => enDate(d, { month: "long", day: "numeric" }),
     month: m => enDate(new Date(2000, m - 1, 1), { month: "short" }),
     nthDay: n => `Day ${fmt(n)}`,
-    noBirth: "Enter your birth date<br>to count the days left.", addBirth: "Add birth date",
+    noBirth: "Enter your birth date<br>to count the days left.", birthPart: ["Year", "Month", "Day"], addBirth: "Add birth date",
     weekGoal: "Week goal", pickWeekGoal: "Choose this week's goal", none: "None",
     diary: "Diary", writeDiary: "Write in diary", diaryInfo: (n, first) => `${fmt(n)} chars · ${first}`, diaryEmpty: "More to say today?",
     close: "← Close", mood: "Mood", weather: "Weather", moods: ["Great", "Good", "Okay", "Sad", "Angry"], weathers: ["Sun", "Clouds", "Gray", "Rain", "Snow"],
@@ -502,7 +505,7 @@ const I18N = {
     weekTitle: (a, b) => `This week ${a.getMonth() + 1}/${a.getDate()}–${b.getMonth() + 1}/${b.getDate()}`, weekHint: "What you'll finish this week",
     done: "Done", notDone: "Not done", oneMore: "One more", goalCount: (n, d) => `${d} of ${n} done`,
     ultimate: "Ultimate · The life I want", visionEmpty: "Write your vision in Settings to see it here",
-    legend: ["Past weeks", "This week", "Weeks with entries"], print: "Print", grid: "Grid", thisWeek: "This wk", nextWeek: "Next wk", poster: "Poster",
+    legend: ["Past months", "This month", "Months with entries"], print: "Print", grid: "Grid", thisWeek: "This wk", nextWeek: "Next wk", poster: "Poster",
     arch: { write: "Write", cal: "Month", list: "List", find: "Find" }, prevMonth: "Previous month", nextMonth: "Next month",
     archSum: (r, d, b) => `${pl(r, "entry", "entries")} · ${d} done · best streak ${b}`,
     yearsAgo: i => i === 1 ? "A year ago today" : `${i} years ago today`, monthAgo: "A month ago today",
@@ -929,13 +932,26 @@ function renderGoals(today) {
     ${levels.map(sec).join("")}`;
 }
 
+/* 생년월일은 연·월·일 숫자 칸 셋. 안드로이드 달력은 해를 넘기려면 달마다 눌러야 해서 쓰지 않는다. */
+function birthParts(b) {
+  const [y = "", m = "", d = ""] = b ? b.split("-") : [];
+  const f = (id, v, len, ph, i) => `<input id="${id}" data-bpart="${len}" value="${v}" maxlength="${len}" inputmode="numeric" pattern="[0-9]*" placeholder="${ph}" aria-label="${T.birthPart[i]}" autocomplete="off" enterkeyhint="next"><span>${T.birthPart[i]}</span>`;
+  return f("f-by", y, 4, "1995", 0) + f("f-bm", m, 2, "03", 1) + f("f-bd", d, 2, "10", 2);
+}
+function readBirth() {
+  const [y, m, d] = ["f-by", "f-bm", "f-bd"].map(id => document.getElementById(id).value);
+  if (!/^\d{4}$/.test(y) || !/^\d{1,2}$/.test(m) || !/^\d{1,2}$/.test(d)) return null;
+  const k = `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
+  return ymd(parseYmd(k)) === k && y >= "1900" && k <= ymd(logicalToday()) ? k : null;
+}
+
 function renderLife(today) {
   const L = lifeNumbers(today);
   view.innerHTML = `<div class="stats">${L.macro.map((n, i) => `<div><b>${fmt(n)}</b><span>${T.stat[i]}</span></div>`).join("")}</div>
     <div class="grid-wrap"><canvas id="grid"></canvas>
     <div class="legend"><span class="p"><i></i>${T.legend[0]}</span><span class="c"><i></i>${T.legend[1]}</span><span class="r"><i></i>${T.legend[2]}</span></div></div>
     <div class="life-acts"><span>${T.print}</span><button class="act" data-act="print-grid">${T.grid}</button><button class="act" data-act="print-week" data-offset="0">${T.thisWeek}</button><button class="act" data-act="print-week" data-offset="1">${T.nextWeek}</button><button class="act" data-act="poster">${T.poster}</button></div>`;
-  drawGrid(document.getElementById("grid"), today, true);
+  drawMonths(document.getElementById("grid"), today);
 }
 
 /* 100줄 × 52칸. 줄 = 나이, 칸 = 그 나이 생일부터 몇 번째 주.
@@ -945,7 +961,7 @@ function weekStates(today) {
   const rec = new Set();
   for (const k of Object.keys(state.days)) {
     const v = state.days[k];
-    if (v.thanks || v.one || v.relive) rec.add(weekIndex(birth, parseYmd(k)));
+    if (hasText(v)) rec.add(weekIndex(birth, parseYmd(k)));
   }
   return { now: weekIndex(birth, today), rec };
 }
@@ -989,6 +1005,43 @@ function drawGrid(cv, today, labels) {
       g.font = `500 ${Math.round(Math.min(cell * 3, 13 * dpr))}px ${getComputedStyle(document.body).fontFamily}`;
       g.textBaseline = "top"; g.textAlign = "left";
       g.fillText(String(a), 0, y);
+    }
+  }
+}
+/* 화면용 100년: 한 해 = 4×3칸(12달) 묶음, 한 줄 = 10년. 주 5,200칸은 전자잉크 화면에서 칸이 5px까지 작아져 뭉개진다.
+   인쇄 격자와 포스터는 종이라 주 단위(drawGrid)를 그대로 쓴다. */
+const monthIndex = (birth, d) => {
+  const a = ageOn(birth, d);
+  return a * 12 + (d.getMonth() - birth.getMonth() + 12 - (d.getDate() < birth.getDate() ? 1 : 0)) % 12;
+};
+function drawMonths(cv, today) {
+  const birth = parseYmd(state.settings.birth), now = monthIndex(birth, today), rec = new Set();
+  for (const k of Object.keys(state.days)) if (hasText(state.days[k])) rec.add(monthIndex(birth, parseYmd(k)));
+  const dpr = window.devicePixelRatio || 1;
+  cv.style.width = cv.style.height = "";
+  const r = cv.getBoundingClientRect();
+  const W = Math.floor(r.width * dpr), H = Math.floor(r.height * dpr);
+  cv.width = W; cv.height = H;
+  cv.style.width = `${W / dpr}px`; cv.style.height = `${H / dpr}px`;
+  const g = cv.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+  const lab = Math.round(Math.min(W * .07, 30 * dpr));
+  const cell = Math.max(3, Math.floor(Math.min((W - lab) / (40 + 9 * .8), H / (30 + 9 * .9))));
+  const gx = Math.round(cell * .8), gy = Math.round(cell * .9);
+  const sq = cell - Math.max(1, Math.round(cell * .18));
+  const line = Math.max(1, Math.round(sq * .12)), thick = Math.max(2, Math.round(sq * .3));
+  const box = (x, y, w) => { g.fillStyle = "#000"; g.fillRect(x, y, sq, sq); g.fillStyle = "#fff"; g.fillRect(x + w, y + w, sq - 2 * w, sq - 2 * w); };
+  g.font = `500 ${Math.round(Math.min(cell * 1.6, 13 * dpr))}px ${getComputedStyle(document.body).fontFamily}`;
+  g.textBaseline = "top"; g.textAlign = "left";
+  for (let a = 0; a < 100; a++) {
+    const bx = lab + (a % 10) * (4 * cell + gx), by = Math.floor(a / 10) * (3 * cell + gy);
+    if (a % 10 === 0) { g.fillStyle = "#000"; g.fillText(String(a), 0, by); }
+    for (let m = 0; m < 12; m++) {
+      const x = bx + (m % 4) * cell, y = by + Math.floor(m / 4) * cell, idx = a * 12 + m;
+      if (idx < now) {
+        g.fillStyle = "#000"; g.fillRect(x, y, sq, sq);
+        if (rec.has(idx) && sq >= 6) { const k = Math.round(sq / 3); g.fillStyle = "#fff"; g.fillRect(x + k, y + k, sq - 2 * k, sq - 2 * k); }
+      } else box(x, y, idx === now ? thick : line);
     }
   }
 }
@@ -1144,7 +1197,7 @@ function renderSettings(today, key) {
   const alive = (state.days[key] || {}).alive;
   view.innerHTML = `<div class="a-head"><div class="mnav"><h2>${T.settings}</h2></div>
     <div class="switch">${Object.entries({ ko: "한국어", en: "English" }).map(([l, n]) => `<button data-lang="${l}" lang="${l}" aria-pressed="${lang === l}">${n}</button>`).join("")}</div></div><div class="set">
-    <div class="kv"><span>${T.birth}</span><div class="v"><input type="date" id="f-birth" value="${s.birth}" max="${key}"></div></div>
+    <div class="kv"><span>${T.birth}</span><div class="v birth">${birthParts(s.birth)}</div></div>
     <div class="kv"><span>${T.antiVision}</span><div class="v"><input data-setting="antiVision" value="${esc(s.antiVision)}" placeholder="${T.antiPh}" autocomplete="off" enterkeyhint="next"></div></div>
     <div class="kv"><span>${T.vision}</span><div class="v"><input data-setting="vision" value="${esc(s.vision)}" placeholder="${T.visionPh}" autocomplete="off" enterkeyhint="done"></div></div>
     <div class="kv"><span>${T.mesoBy}</span><div class="v">
@@ -1243,6 +1296,13 @@ view.addEventListener("click", e => {
 view.addEventListener("input", e => {
   const t = e.target;
   const v = t.value.trim();
+  if (t.dataset.bpart) {
+    t.value = t.value.replace(/\D/g, "");
+    const b = readBirth();
+    if (b && document.getElementById("f-bd").value.length === 2) setField("s", "birth", b);
+    if (t.value.length >= Number(t.dataset.bpart) && t.id !== "f-bd") document.getElementById(t.id === "f-by" ? "f-bm" : "f-bd").focus();
+    return;
+  }
   if (t.id === "f-q") { ui.q = t.value; ui.page = 0; document.getElementById("find-out").innerHTML = findResults(); return; }
   if (t.id === "f-diary") document.getElementById("w-n").textContent = T.count(t.value.length, DIARY_MAX);
   if (t.dataset.setting) { setField("s", t.dataset.setting, v); return; }
@@ -1259,7 +1319,8 @@ view.addEventListener("input", e => {
   setField(ek, f, v);
 });
 view.addEventListener("change", e => {
-  if (e.target.id === "f-birth") { setField("s", "birth", e.target.value); render(); }
+  if (e.target.dataset.bpart && readBirth()) setField("s", "birth", readBirth());
+  if (e.target.dataset.bpart && readBirth()) setTimeout(() => { const id = document.activeElement?.id; render(); if (id) document.getElementById(id)?.focus(); }, 0);
   if (e.target.dataset.goal) setTimeout(() => { const id = document.activeElement?.id; render(); if (id) document.getElementById(id)?.focus(); }, 0);
 });
 view.addEventListener("keydown", e => {
