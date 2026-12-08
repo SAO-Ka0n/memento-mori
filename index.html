@@ -142,6 +142,7 @@ nav button[aria-current="page"]{background:var(--ink);color:var(--paper);font-we
 .mnav{display:flex;align-items:center}
 .mnav h2{font-size:calc(var(--u)*4.6);font-weight:800;letter-spacing:-.01em;padding:0 calc(var(--u)*1.2);white-space:nowrap}
 .mnav h2:first-child{padding-left:0}
+.mnav h2 small{display:block;font-size:var(--t-nav);font-weight:500;line-height:1}
 .mnav button{min-width:calc(var(--u)*9);min-height:calc(var(--u)*9);font-size:var(--t-lead);text-align:center}
 .mnav button:disabled{visibility:hidden}
 .a-head .switch button{min-width:calc(var(--u)*10);padding:0 calc(var(--u)*1.6)}
@@ -180,7 +181,15 @@ nav button[aria-current="page"]{background:var(--ink);color:var(--paper);font-we
 .w-pick button[aria-pressed="true"]{background:var(--ink);color:var(--paper);font-weight:500}
 .w-text{flex:1;min-height:0;width:100%;resize:none;padding-top:calc(var(--u)*2.4);font-size:calc(var(--u)*3.6);line-height:1.6;border-bottom:2px solid var(--ink)}
 .w-text::placeholder{color:var(--ink);opacity:1;font-size:var(--t-body)}
-.w-count{font-size:var(--t-nav);text-align:right;padding:calc(var(--u)*1) 0 calc(var(--u)*2.4)}
+.w-title{display:block;width:100%;min-height:calc(var(--u)*10);font-size:calc(var(--u)*4.4);font-weight:500;border-bottom:1px solid var(--ink)}
+.w-title::placeholder,.w-foot input::placeholder{color:var(--ink);opacity:1;font-weight:400;font-size:var(--t-body)}
+.w-foot{display:flex;align-items:center;gap:calc(var(--u)*2);padding-bottom:calc(var(--u)*1.2)}
+.w-foot input{flex:1;min-width:0;min-height:calc(var(--u)*8.5);font-size:var(--t-body);font-weight:500}
+.w-foot span{flex:none;font-size:var(--t-nav)}
+.w-ago{border-top:1px solid var(--ink);margin-bottom:calc(var(--u)*1.2)}
+.tags{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:calc(var(--u)*3);border-top:1px solid var(--ink);padding-top:calc(var(--u)*1)}
+.tags span{width:100%;font-size:var(--t-nav)}
+.tags button{min-height:calc(var(--u)*8);font-size:var(--t-body)}
 .find-out{flex:1;min-height:0;display:flex;flex-direction:column}
 .find-out .arch{flex:1}
 .entry .snip{padding-left:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
@@ -275,13 +284,14 @@ body.poster #app{display:none}
     <button data-tab="today">오늘</button>
     <button data-tab="goals">목표</button>
     <button data-tab="life">100년</button>
-    <button data-tab="archive">기록</button>
+    <button data-tab="archive">일기</button>
     <button data-tab="settings">설정</button>
   </nav>
 </div>
 <div id="poster"></div>
 <div id="print"></div>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
+<input type="file" id="importMd" accept=".md,text/markdown" multiple hidden>
 
 <script>
 "use strict";
@@ -381,13 +391,13 @@ const pl = (n, one, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`;
 const I18N = {
   ko: {
     locale: "ko-KR", app: "오늘 받은 하루",
-    tabs: { today: "오늘", goals: "목표", life: "100년", archive: "기록", settings: "설정" },
+    tabs: { today: "오늘", goals: "목표", life: "100년", archive: "일기", settings: "설정" },
     wd: ["일", "월", "화", "수", "목", "금", "토"],
     wdLong: d => `${I18N.ko.wd[d.getDay()]}요일`,
     head: d => `${d.getMonth() + 1}월 ${d.getDate()}일 ${I18N.ko.wd[d.getDay()]}요일`,
     longDate: d => `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${I18N.ko.wd[d.getDay()]}요일`,
     monthDay: d => `${d.getMonth() + 1}월 ${d.getDate()}일`,
-    month: (y, m, withYear) => `${withYear ? `${y}년 ` : ""}${m}월`,
+    month: m => `${m}월`,
     nthDay: n => `${fmt(n)}번째 날`,
     noBirth: "생년월일을 넣으면<br>남은 날을 셉니다.", addBirth: "생년월일 넣기",
     weekGoal: "이번 주 목표", pickWeekGoal: "이번 주 목표 고르기", none: "고르지 않음",
@@ -413,14 +423,14 @@ const I18N = {
     done: "해냄", notDone: "못 함", oneMore: "하나 더", goalCount: (n, d) => `${n}개 중 ${d}개 해냄`,
     ultimate: "궁극 · 내가 바라는 삶", visionEmpty: "설정에서 비전을 적으면 여기 나옵니다",
     legend: ["지나간 주", "이번 주", "기록 있는 주"], print: "인쇄", grid: "격자", thisWeek: "이번 주", nextWeek: "다음 주", poster: "포스터",
-    arch: { cal: "달력", list: "목록", find: "찾기" }, prevMonth: "이전 달", nextMonth: "다음 달",
+    arch: { write: "쓰기", cal: "달력", list: "목록", find: "찾기" }, prevMonth: "이전 달", nextMonth: "다음 달",
     archSum: (r, d, b) => `기록 ${r}일 · 해냄 ${d}일 · 최장 연속 ${b}일`,
     yearsAgo: i => `${i}년 전 오늘`, monthAgo: "한 달 전 오늘",
     entries: n => `기록 ${fmt(n)}일`, noEntries: "아직 남긴<br>기록이 없습니다.", noOneSet: "정한 일 없음",
     grateful: "고마움", relived: "다시 살 순간", older: "← 이전", newer: "다음 →",
     find: "찾기", words: "낱말", findPh: "띄어 쓰면 모두 들어간 날",
-    findHint: "고마운 것, 단 한 가지, 다시 살 순간, 밤 질문, 일기에서 찾습니다.", found: n => `${fmt(n)}일 찾음`, notFound: "찾은 날이 없습니다.",
-    backTo: (d, arch) => arch === "find" ? "← 찾기" : `← ${d.getMonth() + 1}월 ${arch === "list" ? "목록" : "달력"}`,
+    findHint: "제목, 일기, 태그, 고마운 것, 단 한 가지, 다시 살 순간, 밤 질문에서 찾습니다. #태그는 그 태그만 고릅니다.", found: n => `${fmt(n)}일 찾음`, notFound: "찾은 날이 없습니다.",
+    backTo: (d, arch) => arch === "write" ? "← 일기" : arch === "find" ? "← 찾기" : `← ${d.getMonth() + 1}월 ${arch === "list" ? "목록" : "달력"}`,
     wokeUp: "눈을 뜬 날", leftThen: "그날 100세까지 남은 날", empty: "비어 있음",
     dayThanks: "살아 있어서 고마운 것", dayOne: "단 한 가지", dayRelive: "다시 살고 싶은 순간", prevDay: "← 전날", nextDay: "다음 날 →",
     settings: "설정", birth: "생년월일", antiVision: "안티비전", antiPh: "아무것도 바꾸지 않은 10년 뒤의 화요일",
@@ -428,7 +438,10 @@ const I18N = {
     ageNote: "생일에 나이가 바뀝니다", yearNote: "1월 1일에 바뀝니다",
     checkin: "오늘 체크인", checked: "확인함", notYet: "아직 안 함", uncheck: "체크 취소",
     backup: "백업", daysCount: n => `${n}일치`, export: "내보내기", import: "불러오기",
-    obsidian: "옵시디언", mdNote: "날짜별 .md 묶음", markdown: "마크다운",
+    obsidian: "옵시디언", mdNote: "날짜별 .md 묶음",
+    titlePh: "제목", tagsPh: "#태그 #띄어쓰기", tags: "태그",
+    mdAsk: (d, s) => `일기를 가져옵니다. 내용이 더해지는 날 ${d}일${s ? `, 이미 내용이 있어 건너뛰는 칸 ${s}개` : ""}. 계속할까요?`,
+    mdNone: "가져올 일기가 없습니다. 날짜(YYYY-MM-DD)가 있는 .md 파일인지 확인해 주세요.", mdSame: "모두 이미 있는 내용입니다.",
     privacy: "개인정보 처리방침", deleteAccount: "계정 삭제",
     sync: "동기화", syncNote: "기기끼리 맞추기", login: "로그인", signup: "처음 가입", email: "이메일", password: "비밀번호 8자+",
     syncPaid: "동기화는 유료 기능입니다", syncErr: e => `안 됨: ${e}`, syncLast: t => `마지막 ${t}`, syncing: "맞추는 중",
@@ -458,13 +471,13 @@ const I18N = {
   },
   en: {
     locale: "en-US", app: "A Day Given",
-    tabs: { today: "Today", goals: "Goals", life: "100 yrs", archive: "Archive", settings: "Settings" },
+    tabs: { today: "Today", goals: "Goals", life: "100 yrs", archive: "Diary", settings: "Settings" },
     wd: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     wdLong: d => enDate(d, { weekday: "long" }),
     head: d => enDate(d, { weekday: "short", month: "short", day: "numeric" }),
     longDate: d => enDate(d, { weekday: "long", year: "numeric", month: "long", day: "numeric" }),
     monthDay: d => enDate(d, { month: "long", day: "numeric" }),
-    month: (y, m, withYear) => enDate(new Date(y, m - 1, 1), withYear ? { year: "numeric", month: "short" } : { month: "long" }),
+    month: m => enDate(new Date(2000, m - 1, 1), { month: "short" }),
     nthDay: n => `Day ${fmt(n)}`,
     noBirth: "Enter your birth date<br>to count the days left.", addBirth: "Add birth date",
     weekGoal: "Week goal", pickWeekGoal: "Choose this week's goal", none: "None",
@@ -490,14 +503,14 @@ const I18N = {
     done: "Done", notDone: "Not done", oneMore: "One more", goalCount: (n, d) => `${d} of ${n} done`,
     ultimate: "Ultimate · The life I want", visionEmpty: "Write your vision in Settings to see it here",
     legend: ["Past weeks", "This week", "Weeks with entries"], print: "Print", grid: "Grid", thisWeek: "This wk", nextWeek: "Next wk", poster: "Poster",
-    arch: { cal: "Month", list: "List", find: "Find" }, prevMonth: "Previous month", nextMonth: "Next month",
+    arch: { write: "Write", cal: "Month", list: "List", find: "Find" }, prevMonth: "Previous month", nextMonth: "Next month",
     archSum: (r, d, b) => `${pl(r, "entry", "entries")} · ${d} done · best streak ${b}`,
     yearsAgo: i => i === 1 ? "A year ago today" : `${i} years ago today`, monthAgo: "A month ago today",
     entries: n => pl(n, "entry", "entries"), noEntries: "No entries<br>yet.", noOneSet: "No one thing set",
     grateful: "Grateful", relived: "Moment to relive", older: "← Older", newer: "Newer →",
     find: "Search", words: "Words", findPh: "Separate words to match all",
-    findHint: "Searches gratitude, the one thing, moments, night questions and the diary.", found: n => `${pl(n, "day")} found`, notFound: "No days found.",
-    backTo: (d, arch) => arch === "find" ? "← Search" : `← ${enDate(d, { month: "short" })} ${arch === "list" ? "list" : "calendar"}`,
+    findHint: "Searches titles, the diary, tags, gratitude, the one thing, moments and night questions. #tag matches that tag only.", found: n => `${pl(n, "day")} found`, notFound: "No days found.",
+    backTo: (d, arch) => arch === "write" ? "← Diary" : arch === "find" ? "← Search" : `← ${enDate(d, { month: "short" })} ${arch === "list" ? "list" : "calendar"}`,
     wokeUp: "Woke up", leftThen: "Days left until 100 that day", empty: "Empty",
     dayThanks: "Grateful to be alive for", dayOne: "The one thing", dayRelive: "A moment to live again", prevDay: "← Prev day", nextDay: "Next day →",
     settings: "Settings", birth: "Birth date", antiVision: "Anti-vision", antiPh: "A Tuesday ten years out, if nothing changes",
@@ -505,7 +518,10 @@ const I18N = {
     ageNote: "On your birthday", yearNote: "On January 1",
     checkin: "Today's check-in", checked: "Done", notYet: "Not yet", uncheck: "Undo",
     backup: "Backup", daysCount: n => pl(n, "day"), export: "Export", import: "Import",
-    obsidian: "Obsidian", mdNote: "One .md per day", markdown: "Markdown",
+    obsidian: "Obsidian", mdNote: "One .md per day",
+    titlePh: "Title", tagsPh: "#tags #like-this", tags: "Tags",
+    mdAsk: (d, s) => `Import diary: ${pl(d, "day")} get new content${s ? `, ${pl(s, "field")} already filled will be skipped` : ""}. Continue?`,
+    mdNone: "Nothing to import. Check that the .md files have a date (YYYY-MM-DD).", mdSame: "Everything is already here.",
     privacy: "Privacy policy", deleteAccount: "Delete account",
     sync: "Sync", syncNote: "Across devices", login: "Log in", signup: "Sign up", email: "Email", password: "Password, 8+",
     syncPaid: "Sync is a paid feature", syncErr: e => `Failed: ${e}`, syncLast: t => `Last ${t}`, syncing: "Syncing",
@@ -578,7 +594,7 @@ function parseState(o) {
    기기끼리 맞출 때는 더 늦게 고친 쪽이 이긴다. 값이 null이면 지운 칸이다. */
 const ENTRY_KEY = /^(d:\d{4}-\d{2}-\d{2}|m:\d{4}-\d{2}|y:\d{4}|w:\d{4}-\d{2}-\d{2}|s)$/;
 const ENTRY_FIELDS = {
-  d: { alive: "flag", oneDone: "flag", oneFor: "slot", thanks: "text", one: "text", relive: "text", ask: "text", askQ: "text", diary: "long", mood: "mood", weather: "weather" },
+  d: { alive: "flag", oneDone: "flag", oneFor: "slot", thanks: "text", one: "text", relive: "text", ask: "text", askQ: "text", diary: "long", mood: "mood", weather: "weather", title: "line", tags: "tags" },
   m: { project: "text", g2: "text", g3: "text", x1: "flag", x2: "flag", x3: "flag" },
   y: { g1: "text", g2: "text", g3: "text", x1: "flag", x2: "flag", x3: "flag" },
   w: { g1: "text", g2: "text", g3: "text", x1: "flag", x2: "flag", x3: "flag" },
@@ -589,10 +605,15 @@ const ENTRY_FIELDS = {
 const DIARY_MAX = 5000;
 const MOODS = ["😄", "🙂", "😐", "😢", "😠"];
 const WEATHERS = ["☀️", "⛅", "☁️", "🌧️", "❄️"];
+/* 태그: "#가족 #일"처럼 쓰고 "가족 일"로 저장한다. 최대 10개, 하나에 20자. */
+const normTags = s => [...new Set(s.split(/[\s,]+/).map(t => t.replace(/^#+/, "").slice(0, 20)).filter(Boolean))].slice(0, 10).join(" ");
+const tagList = v => v && v.tags ? v.tags.split(" ") : [];
 const CLEAN = {
   flag: v => v === true ? true : null,
   text: v => typeof v === "string" && v.trim() ? v.trim().slice(0, 2000) : null,
   long: v => typeof v === "string" && v.trim() ? v.trim().slice(0, DIARY_MAX) : null,
+  line: v => typeof v === "string" && v.trim() ? v.trim().slice(0, 100) : null,
+  tags: v => typeof v === "string" && normTags(v) || null,
   mood: v => MOODS.includes(v) ? v : null,
   weather: v => WEATHERS.includes(v) ? v : null,
   date: v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null,
@@ -738,7 +759,7 @@ const weekKey = d => `w:${ymd(mondayOf(d))}`;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 /* ---------- 화면 ---------- */
-const ui = { tab: "today", rite: null, page: 0, arch: "cal", month: null, day: null, login: null, lineShift: 0, write: null, q: "" };
+const ui = { tab: "today", rite: null, page: 0, arch: "write", month: null, day: null, login: null, lineShift: 0, write: null, q: "" };
 const view = document.getElementById("view");
 const mesoLine = (L, u) => T.meso(L.meso.decade, u, L.meso.n[u]);
 
@@ -808,16 +829,30 @@ function diaryRow(k, v) {
   return `<button class="g-for" data-write="${k}" aria-label="${T.writeDiary}"><small>${T.diary}</small><b>${v.diary ? T.diaryInfo(v.diary.length, esc(first)) : T.diaryEmpty}</b><i>→</i></button>`;
 }
 
-/* 자유 일기 한 장. 기분·날씨 한 줄씩, 나머지는 글 칸이 채우고 글 칸 안에서만 스크롤한다. */
-function renderWrite(today, k) {
+/* 일기 한 장. 일기 탭에서는 오늘 지면이 머리 줄 아래에, 지난 날 한 장에서 열면 닫기 줄 아래에 놓인다.
+   제목·기분·날씨 한 줄씩, 글 칸이 남은 높이를 채우고 글 칸 안에서만 스크롤한다. 아래에 태그와 1년 전 오늘. */
+function renderWrite(today, k, head) {
   const d = parseYmd(k);
   const v = state.days[k] || {};
   const pick = (f, label, list, names) => `<div class="w-pick" role="group" aria-label="${label}"><span>${label}</span>${list.map((e, i) =>
     `<button data-pick="${f}" data-val="${e}" data-day="${k}" aria-pressed="${v[f] === e}">${names[i]}</button>`).join("")}</div>`;
-  view.innerHTML = `<div class="d-top"><button data-write-close>${T.close}</button><span>${T.longDate(d)}</span></div>
+  const ago = yearAgo(k);
+  view.innerHTML = `${head ? head(`<div class="mnav"><h2>${T.diary}</h2></div>`) : `<div class="d-top"><button data-write-close>${T.close}</button><span>${T.longDate(d)}</span></div>`}
+    <input id="f-title" class="w-title" data-field="title" data-day="${k}" value="${esc(v.title || "")}" maxlength="100" placeholder="${T.titlePh}" aria-label="${T.titlePh}" autocomplete="off" enterkeyhint="next">
     ${pick("mood", T.mood, MOODS, T.moods)}${pick("weather", T.weather, WEATHERS, T.weathers)}
     <textarea id="f-diary" class="w-text" data-field="diary" data-day="${k}" maxlength="${DIARY_MAX}" placeholder="${T.diaryPh}" aria-label="${T.diary}">${esc(v.diary || "")}</textarea>
-    <p class="w-count" id="w-n">${T.count((v.diary || "").length, DIARY_MAX)}</p>`;
+    <div class="w-foot"><input id="f-tags" data-field="tags" data-day="${k}" value="${esc(tagList(v).map(t => `#${t}`).join(" "))}" placeholder="${T.tagsPh}" aria-label="${T.tags}" autocomplete="off" enterkeyhint="done"><span id="w-n">${T.count((v.diary || "").length, DIARY_MAX)}</span></div>
+    ${ago ? `<button class="g-for w-ago" data-day="${ago.k}"><small>${T.yearsAgo(ago.i)}</small><b>${esc(ago.v.title || ago.v.diary.trim().split("\n")[0])}</b><i>→</i></button>` : ""}`;
+}
+/* 같은 날짜에 일기(제목이나 글)가 있는 가장 가까운 해. 2월 29일은 윤년에만 맞는다. */
+function yearAgo(k) {
+  const d = parseYmd(k), by = Number(state.settings.birth.slice(0, 4));
+  for (let i = 1; d.getFullYear() - i >= by; i++) {
+    const x = new Date(d.getFullYear() - i, d.getMonth(), d.getDate());
+    const v = state.days[ymd(x)];
+    if (x.getDate() === d.getDate() && v && (v.title || v.diary)) return { i, k: ymd(x), v };
+  }
+  return null;
 }
 
 function renderToday(today, key) {
@@ -965,9 +1000,9 @@ function weekIndex(birth, d) {
 
 /* ---------- 기록 ----------
    달력(비리얼 메모리처럼 한 달), 목록, 하루 한 장. 지난 날도 하루 한 장에서 고칠 수 있다. */
-const TEXT_FIELDS = ["thanks", "one", "relive", "ask", "diary"];
+const TEXT_FIELDS = ["title", "thanks", "one", "relive", "ask", "diary", "tags"];
 const hasText = v => !!v && TEXT_FIELDS.some(f => v[f]);
-const firstText = v => v.one || v.thanks || v.relive || v.ask || (v.diary || "").trim().split("\n")[0];
+const firstText = v => v.title || v.one || v.thanks || v.relive || v.ask || (v.diary || "").trim().split("\n")[0];
 const doneText = v => v.one ? (v.oneDone ? T.done : T.notDone) : "";
 const ym = d => ymd(d).slice(0, 7);
 const addMonths = (s, n) => { const [y, m] = s.split("-").map(Number); return ym(new Date(y, m - 1 + n, 1)); };
@@ -975,8 +1010,9 @@ const addMonths = (s, n) => { const [y, m] = s.split("-").map(Number); return ym
 function renderArchive(today, key) {
   if (ui.day) { renderDay(today, ui.day); return; }
   const head = left => `<div class="a-head">${left}
-    <div class="switch">${["cal", "list", "find"].map(a => `<button data-arch="${a}" aria-pressed="${ui.arch === a}">${T.arch[a]}</button>`).join("")}</div></div>`;
-  if (ui.arch === "list") renderList(head); else if (ui.arch === "find") renderFind(head); else renderCalendar(today, key, head);
+    <div class="switch">${["write", "cal", "list", "find"].map(a => `<button data-arch="${a}" aria-pressed="${ui.arch === a}">${T.arch[a]}</button>`).join("")}</div></div>`;
+  if (ui.arch === "write") renderWrite(today, key, head);
+  else if (ui.arch === "list") renderList(head); else if (ui.arch === "find") renderFind(head); else renderCalendar(today, key, head);
 }
 
 /* 1년 전, 2년 전 … 오늘과 한 달 전 오늘. 기록이 있는 날만, 최대 두 줄. */
@@ -1011,7 +1047,7 @@ function renderCalendar(today, key, head) {
     cells += `<button data-day="${k}" class="${cls}" aria-label="${T.monthDay(new Date(y, m - 1, d))}${rec ? `, ${esc(firstText(v))}` : ""}" ${k > key ? "disabled" : ""}><span class="n">${d}${v.oneDone ? " ✓" : ""}</span>${rec ? `<span class="s">${esc(firstText(v))}</span>` : ""}</button>`;
   }
   const otd = onThisDay(today);
-  view.innerHTML = `${head(`<div class="mnav"><button data-month="-1" aria-label="${T.prevMonth}" ${ui.month <= min ? "disabled" : ""}>←</button><h2>${T.month(y, m, y !== today.getFullYear())}</h2><button data-month="1" aria-label="${T.nextMonth}" ${ui.month >= cur ? "disabled" : ""}>→</button></div>`)}
+  view.innerHTML = `${head(`<div class="mnav"><button data-month="-1" aria-label="${T.prevMonth}" ${ui.month <= min ? "disabled" : ""}>←</button><h2>${y !== today.getFullYear() ? `<small>${y}</small>` : ""}${T.month(m)}</h2><button data-month="1" aria-label="${T.nextMonth}" ${ui.month >= cur ? "disabled" : ""}>→</button></div>`)}
     <p class="a-sum">${T.archSum(sum.rec, sum.done, sum.best)}</p>
     ${otd.length ? `<div class="otd">${otd.map(o => `<button data-day="${o.k}"><span>${o.label}</span><b>${esc(firstText(o.v))}</b><span>${doneText(o.v)}</span></button>`).join("")}</div>` : ""}
     <div class="cal"><div class="wk">${[1, 2, 3, 4, 5, 6, 0].map(i => `<span>${T.wd[i]}</span>`).join("")}</div><div class="days">${cells}</div></div>`;
@@ -1027,11 +1063,11 @@ function renderList(head) {
   const items = keys.slice(ui.page * PER_PAGE, ui.page * PER_PAGE + PER_PAGE).map(k => {
     const v = state.days[k];
     const d = parseYmd(k);
-    const more = [v.thanks && `${T.grateful} ${esc(v.thanks)}`, v.relive && `${T.relived} ${esc(v.relive)}`].filter(Boolean).join("<br>");
+    const more = [tagList(v).map(t => `#${esc(t)}`).join(" "), v.thanks && `${T.grateful} ${esc(v.thanks)}`, v.relive && `${T.relived} ${esc(v.relive)}`].filter(Boolean).join("<br>");
     return `<button class="entry" data-day="${k}">
       <span class="row"><span class="d">${d.getFullYear() === new Date().getFullYear() ? "" : `${String(d.getFullYear()).slice(2)}.`}${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")} ${T.wd[d.getDay()]}</span>
-        <span class="one">${v.one ? esc(v.one) : T.noOneSet}</span><span class="lead-line"></span>
-        <span class="st">${doneText(v)}</span></span>
+        <span class="one">${v.title ? esc(v.title) : v.one ? esc(v.one) : T.noOneSet}</span><span class="lead-line"></span>
+        <span class="st">${v.title ? "" : doneText(v)}</span></span>
       ${more ? `<span class="more">${more}</span>` : ""}</button>`;
   }).join("");
   view.innerHTML = `${top}<div class="arch">${items}</div>
@@ -1041,6 +1077,13 @@ function renderList(head) {
 
 /* 찾기: 낱말을 띄어 쓰면 모두 들어간 날만. 글자를 칠 때마다 결과 칸만 다시 그려 입력 칸의 초점을 지킨다. */
 const FIND_PER_PAGE = 4;
+/* 쓴 태그를 많이 쓴 순서로 12개까지. 누르면 그 태그로 찾는다. */
+function tagCloud() {
+  const n = {};
+  for (const v of Object.values(state.days)) for (const t of tagList(v)) n[t] = (n[t] || 0) + 1;
+  const tags = Object.keys(n).sort((a, b) => n[b] - n[a] || a.localeCompare(b)).slice(0, 12);
+  return tags.length ? `<div class="tags"><span>${T.tags}</span>${tags.map(t => `<button data-tag="${esc(t)}">#${esc(t)}</button>`).join("")}</div>` : "";
+}
 function renderFind(head) {
   view.innerHTML = `${head(`<div class="mnav"><h2>${T.find}</h2></div>`)}
     <div class="proj"><label for="f-q">${T.words}</label><input id="f-q" value="${esc(ui.q)}" placeholder="${T.findPh}" autocomplete="off" enterkeyhint="search"></div>
@@ -1048,10 +1091,13 @@ function renderFind(head) {
 }
 function findResults() {
   const words = ui.q.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return `<p class="a-sum">${T.findHint}</p>`;
+  if (!words.length) return `<p class="a-sum">${T.findHint}</p>${tagCloud()}`;
+  const isTag = w => w.length > 1 && w[0] === "#";
+  const tagWords = words.filter(isTag).map(w => w.slice(1)), plain = words.filter(w => !isTag(w));
   const keys = Object.keys(state.days).filter(k => {
-    const hay = TEXT_FIELDS.map(f => state.days[k][f] || "").join("\n").toLowerCase();
-    return words.every(w => hay.includes(w));
+    const v = state.days[k], tags = tagList(v).map(t => t.toLowerCase());
+    const hay = TEXT_FIELDS.map(f => v[f] || "").join("\n").toLowerCase();
+    return tagWords.every(t => tags.includes(t)) && plain.every(w => hay.includes(w));
   }).sort().reverse();
   if (!keys.length) return `<p class="a-sum">${T.notFound}</p>`;
   const pages = Math.ceil(keys.length / FIND_PER_PAGE);
@@ -1059,11 +1105,14 @@ function findResults() {
   const items = keys.slice(ui.page * FIND_PER_PAGE, (ui.page + 1) * FIND_PER_PAGE).map(k => {
     const v = state.days[k];
     const d = parseYmd(k);
-    const text = TEXT_FIELDS.map(f => v[f]).find(t => t && t.toLowerCase().includes(words[0]));
-    const at = text.toLowerCase().indexOf(words[0]);
-    const from = Math.max(0, at - 24);
-    const snip = `${from ? "…" : ""}${text.slice(from, at + 60).replace(/\s+/g, " ")}${at + 60 < text.length ? "…" : ""}`;
-    return `<button class="entry" data-day="${k}"><span class="row"><span class="d">${String(d.getFullYear()).slice(2)}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")} ${T.wd[d.getDay()]}</span></span>
+    const w0 = plain[0];
+    const text = w0 && TEXT_FIELDS.map(f => v[f]).find(t => t && t.toLowerCase().includes(w0));
+    let snip = (v.diary || firstText(v) || "").replace(/\s+/g, " ").slice(0, 84);
+    if (text) {
+      const at = text.toLowerCase().indexOf(w0), from = Math.max(0, at - 24);
+      snip = `${from ? "…" : ""}${text.slice(from, at + 60).replace(/\s+/g, " ")}${at + 60 < text.length ? "…" : ""}`;
+    }
+    return `<button class="entry" data-day="${k}"><span class="row"><span class="d">${String(d.getFullYear()).slice(2)}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")} ${T.wd[d.getDay()]}</span>${v.title ? `<span class="one">${esc(v.title)}</span>` : ""}</span>
       <span class="more snip">${esc(snip)}</span></button>`;
   }).join("");
   return `<p class="a-sum">${T.found(keys.length)}</p><div class="arch">${items}</div>
@@ -1106,7 +1155,7 @@ function renderSettings(today, key) {
     ${syncRow()}
     <div class="kv"><span>${T.backup}</span><div class="v"><span>${T.daysCount(Object.keys(state.days).length)}</span>
       <span><button class="act" data-act="export">${T.export}</button> <button class="act" data-act="import">${T.import}</button></span></div></div>
-    <div class="kv"><span>${T.obsidian}</span><div class="v"><span>${T.mdNote}</span><button class="act" data-act="export-md">${T.markdown}</button></div></div>
+    <div class="kv"><span>${T.obsidian}</span><div class="v"><span>${T.mdNote}</span><span><button class="act" data-act="export-md">${T.export}</button> <button class="act" data-act="import-md">${T.import}</button></span></div></div>
     <p class="set-foot"><a href="privacy.html${lang === "en" ? "#en" : ""}">${T.privacy}</a>${auth ? `<button data-act="delete-account">${T.deleteAccount}</button>` : ""}</p>
   </div>`;
 }
@@ -1131,7 +1180,7 @@ function renderPoster() {
 /* ---------- 입력 ---------- */
 document.getElementById("tabs").addEventListener("click", e => {
   const b = e.target.closest("button[data-tab]");
-  if (b) { ui.tab = b.dataset.tab; ui.page = 0; ui.day = null; ui.write = null; render(); }
+  if (b) { ui.tab = b.dataset.tab; ui.page = 0; ui.day = null; ui.write = null; if (ui.tab === "archive") ui.arch = "write"; render(); }
 });
 document.getElementById("poster").addEventListener("click", () => { document.body.classList.remove("poster"); render(); });
 
@@ -1147,15 +1196,19 @@ view.addEventListener("click", e => {
   if (t.dataset.unit) { setField("s", "macroUnit", Number(t.dataset.unit)); render(); return; }
   if (t.dataset.arch) { ui.arch = t.dataset.arch; ui.page = 0; render(); return; }
   if (t.dataset.month) { ui.month = addMonths(ui.month, Number(t.dataset.month)); render(); return; }
-  if (t.dataset.write) { ui.write = t.dataset.write; render(); document.getElementById("f-diary").focus(); return; }
+  if (t.dataset.write) {
+    if (t.dataset.write === key) { ui.tab = "archive"; ui.arch = "write"; ui.day = null; ui.write = null; } else ui.write = t.dataset.write;
+    render(); document.getElementById("f-diary").focus(); return;
+  }
+  if (t.dataset.tag) { ui.arch = "find"; ui.q = `#${t.dataset.tag}`; ui.page = 0; render(); return; }
   if (t.hasAttribute("data-write-close")) { ui.write = null; render(); return; }
   if (t.dataset.pick) {
     const ek = `d:${t.dataset.day}`, f = t.dataset.pick;
     setField(ek, f, (state.days[t.dataset.day] || {})[f] === t.dataset.val ? null : t.dataset.val);
     render(); return;
   }
-  if (t.hasAttribute("data-back")) { ui.month = ui.day.slice(0, 7); ui.day = null; render(); return; }
-  if (t.dataset.day && !t.dataset.act) { ui.day = t.dataset.day; render(); return; }
+  if (t.hasAttribute("data-back")) { if (ui.arch !== "write") ui.month = ui.day.slice(0, 7); ui.day = null; render(); return; }
+  if (t.dataset.day && !t.dataset.act) { ui.day = t.dataset.day; ui.write = null; render(); return; }
   switch (t.dataset.act) {
     case "alive": setField(`d:${key}`, "alive", true); break;
     case "unalive": setField(`d:${key}`, "alive", null); break;
@@ -1176,6 +1229,7 @@ view.addEventListener("click", e => {
     case "delete-account": deleteAccount(); return;
     case "export": exportJson(); return;
     case "export-md": exportMarkdown(); return;
+    case "import-md": document.getElementById("importMd").click(); return;
     case "import": document.getElementById("importFile").click(); return;
     case "poster": renderPoster(); return;
     case "login-open": ui.login = { email: "" }; render(); document.getElementById("f-email").focus(); return;
@@ -1211,6 +1265,7 @@ view.addEventListener("change", e => {
 view.addEventListener("keydown", e => {
   if (e.key !== "Enter" || e.target.tagName !== "INPUT" || e.target.type === "date") return;
   if (e.target.id === "f-pass") { logIn("login"); return; }
+  if (e.target.id === "f-title") { e.preventDefault(); document.getElementById("f-diary").focus(); return; }
   const inputs = [...view.querySelectorAll("input:not([type=date])")];
   const next = inputs[inputs.indexOf(e.target) + 1];
   next ? next.focus() : e.target.blur();
@@ -1249,8 +1304,9 @@ function exportJson() {
 const MD_FIELDS = ["thanks", "one", "relive", "askQ", "ask"];
 function dayMarkdown(k, v) {
   const fm = [`date: ${k}`];
+  if (v.title) fm.push(`title: ${JSON.stringify(v.title)}`);
   for (const f of ["mood", "weather"]) if (v[f]) fm.push(`${f}: ${JSON.stringify(v[f])}`);
-  fm.push("tags: [diary]");
+  fm.push(`tags: [diary${tagList(v).filter(t => t !== "diary").map(t => `, ${JSON.stringify(t)}`).join("")}]`);
   for (const f of MD_FIELDS) if (v[f]) fm.push(`${f}: ${JSON.stringify(v[f])}`);
   if (v.one) fm.push(`oneDone: ${!!v.oneDone}`);
   return `---\n${fm.join("\n")}\n---\n${v.diary ? `${v.diary}\n` : ""}`;
@@ -1304,6 +1360,65 @@ document.getElementById("importFile").addEventListener("change", async e => {
     for (const [f, v] of Object.entries(inc.settings)) {
       if (v !== SETTING_DEFAULTS[f] && (adopt || ((f === "antiVision" || f === "vision") && !state.settings[f]))) stamp("s", f, v);
     }
+    save(); saveSync(); scheduleSync(); render();
+  } catch (err) { alert(T.importFail(err.message)); }
+});
+
+/* 옵시디언·하루 일기의 .md를 읽는다. 날짜는 프론트매터 date, 없으면 파일 이름의 YYYY-MM-DD. 본문은 일기.
+   프론트매터는 "키: 값" 한 줄씩(값은 따옴표 문자열, [a, b] 목록, true/false)과 그 아래 "- 값" 목록만 읽는다. */
+const MD_IN = { title: "line", tags: "tags", mood: "mood", weather: "weather", thanks: "text", one: "text", oneDone: "flag", relive: "text", askQ: "text", ask: "text" };
+function yamlScalar(s) {
+  if (/^".*"$/.test(s)) { try { return JSON.parse(s); } catch { return s.slice(1, -1); } }
+  if (/^'.*'$/.test(s)) return s.slice(1, -1).replace(/''/g, "'");
+  return s === "true" ? true : s === "false" ? false : s;
+}
+function parseMd(name, text) {
+  const m = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").match(/^---\n([\s\S]*?)\n---(?:\n|$)([\s\S]*)$/);
+  const fm = {};
+  let last = null;
+  for (const line of (m ? m[1] : "").split("\n")) {
+    const item = line.match(/^\s*-\s+(.*)$/);
+    if (item && Array.isArray(fm[last])) { fm[last].push(yamlScalar(item[1].trim())); continue; }
+    const kv = line.match(/^([A-Za-z]\w*):\s*(.*)$/);
+    if (!kv) continue;
+    last = kv[1];
+    const raw = kv[2].trim();
+    fm[last] = raw === "" ? [] : /^\[.*\]$/.test(raw) ? raw.slice(1, -1).split(",").map(x => yamlScalar(x.trim())).filter(x => x !== "") : yamlScalar(raw);
+  }
+  const k = (String(fm.date || "").match(/\d{4}-\d{2}-\d{2}/) || name.match(/\d{4}-\d{2}-\d{2}/) || [])[0];
+  if (!k || ymd(parseYmd(k)) !== k) return null;
+  const got = {};
+  const diary = CLEAN.long(m ? m[2] : text);
+  if (diary) got.diary = diary;
+  for (const [f, type] of Object.entries(MD_IN)) {
+    let v = fm[f];
+    if (f === "tags") v = (Array.isArray(v) ? v : String(v || "").split(/[\s,]+/)).map(String).filter(t => t.replace(/^#/, "") !== "diary").join(" ");
+    else if (Array.isArray(v)) continue;
+    const c = CLEAN[type](v);
+    if (c !== null) got[f] = c;
+  }
+  return { k, got };
+}
+document.getElementById("importMd").addEventListener("change", async e => {
+  const files = [...e.target.files];
+  e.target.value = "";
+  if (!files.length) return;
+  try {
+    const plan = {};
+    let skipped = 0;
+    for (const file of files) {
+      const r = parseMd(file.name, await file.text());
+      if (!r) continue;
+      const cur = state.days[r.k] || {}, add = plan[r.k] || (plan[r.k] = {});
+      for (const [f, v] of Object.entries(r.got)) {
+        const have = add[f] ?? cur[f];
+        if (have === undefined) add[f] = v; else if (have !== v) skipped++;
+      }
+    }
+    const days = Object.entries(plan).filter(([, o]) => Object.keys(o).length);
+    if (!days.length) { alert(skipped ? T.mdSame : T.mdNone); return; }
+    if (!confirm(T.mdAsk(days.length, skipped))) return;
+    for (const [k, o] of days) for (const [f, v] of Object.entries(o)) stamp(`d:${k}`, f, v);
     save(); saveSync(); scheduleSync(); render();
   } catch (err) { alert(T.importFail(err.message)); }
 });
