@@ -212,6 +212,9 @@ nav button[aria-current="page"]{background:var(--ink);color:var(--paper);font-we
 .kv .v input::placeholder,.proj input::placeholder{color:var(--ink);opacity:1;font-weight:400;font-size:var(--t-nav)}
 .kv small{display:block;font-size:var(--t-nav)}
 .kv .v small.note{flex:1;min-width:0}
+.kv .v.remind input::-webkit-calendar-picker-indicator{display:none}
+.kv .v.remind label{font-size:var(--t-nav);white-space:nowrap}
+.kv .v.remind input[type=time]{width:auto;min-height:calc(var(--u)*7);margin-left:calc(var(--u)*.6);border-bottom:2px solid var(--ink);font-size:var(--t-body);font-weight:500}
 .kv .v small.hint{flex-basis:100%;margin-top:calc(var(--u)*-1.2);line-height:1.3}
 .kv .v.login input:not([type=date]){width:calc(50% - var(--u))}
 .kv .v.login small{flex:1}
@@ -407,7 +410,7 @@ const I18N = {
     monthDay: d => `${d.getMonth() + 1}월 ${d.getDate()}일`,
     month: m => `${m}월`,
     nthDay: n => `${fmt(n)}번째 날`,
-    noBirth: "생년월일을 넣으면<br>남은 날을 셉니다.", birthPart: ["년", "월", "일"], birthSep: ["년", "월", "일"], addBirth: "생년월일 넣기",
+    noBirth: "생년월일을 넣으면<br>남은 날을 셉니다.", remind: "알림", remindAm: "아침", remindPm: "밤", remindAdd: "캘린더에", remindAmTitle: "오늘 받은 하루 · 아침 체크인", remindPmTitle: "오늘 받은 하루 · 밤 일기", birthPart: ["년", "월", "일"], birthSep: ["년", "월", "일"], addBirth: "생년월일 넣기",
     weekGoal: "이번 주 목표", pickWeekGoal: "이번 주 목표 고르기", none: "고르지 않음",
     diary: "일기", writeDiary: "일기 쓰기", diaryInfo: (n, first) => `${fmt(n)}자 · ${first}`, diaryEmpty: "더 남기고 싶은 날",
     close: "← 닫기", mood: "기분", weather: "날씨", moods: ["신남", "좋음", "보통", "슬픔", "화남"], weathers: ["맑음", "구름", "흐림", "비", "눈"],
@@ -487,7 +490,7 @@ const I18N = {
     monthDay: d => enDate(d, { month: "long", day: "numeric" }),
     month: m => enDate(new Date(2000, m - 1, 1), { month: "short" }),
     nthDay: n => `Day ${fmt(n)}`,
-    noBirth: "Enter your birth date<br>to count the days left.", birthPart: ["Year", "Month", "Day"], birthSep: ["/", "/", ""], addBirth: "Add birth date",
+    noBirth: "Enter your birth date<br>to count the days left.", remind: "Reminders", remindAm: "AM", remindPm: "PM", remindAdd: "To calendar", remindAmTitle: "A Day Given · Morning check-in", remindPmTitle: "A Day Given · Night diary", birthPart: ["Year", "Month", "Day"], birthSep: ["/", "/", ""], addBirth: "Add birth date",
     weekGoal: "Week goal", pickWeekGoal: "Choose this week's goal", none: "None",
     diary: "Diary", writeDiary: "Write in diary", diaryInfo: (n, first) => `${fmt(n)} chars · ${first}`, diaryEmpty: "More to say today?",
     close: "← Close", mood: "Mood", weather: "Weather", moods: ["Great", "Good", "Okay", "Sad", "Angry"], weathers: ["Sun", "Clouds", "Gray", "Rain", "Snow"],
@@ -767,7 +770,7 @@ const weekKey = d => `w:${ymd(mondayOf(d))}`;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 /* ---------- 화면 ---------- */
-const ui = { tab: "today", rite: null, page: 0, arch: "write", month: null, day: null, login: null, lineShift: 0, write: null, q: "" };
+const ui = { tab: "today", rite: null, page: 0, arch: "write", month: null, day: null, login: null, lineShift: 0, write: null, q: "", remind: { am: "08:00", pm: "22:00" } };
 const view = document.getElementById("view");
 const mesoLine = (L, u) => T.meso(L.meso.decade, u, L.meso.n[u]);
 
@@ -1225,6 +1228,8 @@ function renderSettings(today, key) {
       <small>${s.mesoMode === "age" ? T.ageNote : T.yearNote}</small></div></div>
     <div class="kv"><span>${T.checkin}</span><div class="v"><span>${alive ? T.checked : T.notYet}</span>
       <button class="act" data-act="unalive" ${alive ? "" : "disabled"}>${T.uncheck}</button></div></div>
+    <div class="kv"><span>${T.remind}</span><div class="v remind"><span><label>${T.remindAm} <input type="time" id="f-ram" value="${ui.remind.am}"></label> <label>${T.remindPm} <input type="time" id="f-rpm" value="${ui.remind.pm}"></label></span>
+      <button class="act" data-act="remind-ics">${T.remindAdd}</button></div></div>
     ${syncRow()}
     <div class="kv"><span>${T.backup}</span><div class="v"><span>${T.daysCount(Object.keys(state.days).length)}</span>
       <span><button class="act" data-act="export">${T.export}</button> <button class="act" data-act="import">${T.import}</button></span></div></div>
@@ -1302,6 +1307,7 @@ view.addEventListener("click", e => {
     case "delete-account": deleteAccount(); return;
     case "export": exportJson(); return;
     case "export-md": exportMarkdown(); return;
+    case "remind-ics": remindIcs(); return;
     case "import-md": document.getElementById("importMd").click(); return;
     case "import": document.getElementById("importFile").click(); return;
     case "poster": renderPoster(); return;
@@ -1339,6 +1345,7 @@ view.addEventListener("input", e => {
   setField(ek, f, v);
 });
 view.addEventListener("change", e => {
+  if (e.target.id === "f-ram" || e.target.id === "f-rpm") { if (/^\d{2}:\d{2}/.test(e.target.value)) ui.remind[e.target.id === "f-ram" ? "am" : "pm"] = e.target.value.slice(0, 5); return; }
   if (e.target.dataset.bpart && readBirth()) setField("s", "birth", readBirth());
   if (e.target.dataset.bpart && readBirth()) setTimeout(() => { const id = document.activeElement?.id; render(); if (id) document.getElementById(id)?.focus(); }, 0);
   if (e.target.dataset.goal) setTimeout(() => { const id = document.activeElement?.id; render(); if (id) document.getElementById(id)?.focus(); }, 0);
@@ -1371,6 +1378,24 @@ function mergeDays(base, incoming) {
   }
   return { changes, added, merged };
 }
+
+/* 알림은 휴대폰 캘린더에 맡긴다. 웹앱은 정해진 시간에 스스로 알림을 띄울 수 없어서,
+   매일 반복하는 일정 두 개(.ics)를 만들어 캘린더 앱이 울리게 한다. 시간은 기기 현지 시각(floating). */
+function remindIcs() {
+  const esc = t => t.replace(/[\\;,]/g, m => "\\" + m);
+  const day = ymd(logicalToday()).replace(/-/g, ""), stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, "");
+  const ev = (id, hm, title) => ["BEGIN:VEVENT", `UID:haru-${id}-${stamp}@sao-ka0n.github.io`, `DTSTAMP:${stamp}`,
+    `DTSTART:${day}T${hm.replace(":", "")}00`, "DURATION:PT5M", "RRULE:FREQ=DAILY", `SUMMARY:${esc(title)}`,
+    `DESCRIPTION:${esc(APP_URL)}`, `URL:${APP_URL}`, "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${esc(title)}`, "TRIGGER:PT0M", "END:VALARM", "END:VEVENT"];
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//A Day Given//EN", "CALSCALE:GREGORIAN",
+    ...ev("am", ui.remind.am, T.remindAmTitle), ...ev("pm", ui.remind.pm, T.remindPmTitle), "END:VCALENDAR"].join("\r\n") + "\r\n";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+  a.download = "haru-reminders.ics";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+const APP_URL = "https://sao-ka0n.github.io/memento-mori/";
 
 function exportJson() {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
