@@ -189,7 +189,13 @@ nav button[aria-current="page"]{background:var(--ink);color:var(--paper);font-we
 .w-foot{display:flex;align-items:center;gap:calc(var(--u)*2);padding-bottom:calc(var(--u)*1.2)}
 .w-foot input{flex:1;min-width:0;min-height:calc(var(--u)*8.5);font-size:var(--t-body);font-weight:500}
 .w-foot span{flex:none;font-size:var(--t-nav)}
-.w-ago{border-top:1px solid var(--ink);margin-bottom:calc(var(--u)*1.2)}
+.w-ago,.w-now{border-top:1px solid var(--ink);margin-bottom:calc(var(--u)*1.2)}
+.now-q{font-size:var(--t-lead);font-weight:700;line-height:1.25;padding:calc(var(--u)*4) 0 calc(var(--u)*2)}
+.now-in{border-bottom:2px solid var(--ink)}
+.now-log{list-style:none;flex:1;min-height:0;overflow-y:auto;padding-top:calc(var(--u)*1.5)}
+.now-log li{font-size:var(--t-body);line-height:1.4;padding:calc(var(--u)*1.2) 0;border-bottom:1px solid var(--ink)}
+.now-log li.none{border:0}
+.kv .v.remind select{appearance:none;-webkit-appearance:none;border:0;min-height:calc(var(--u)*7);padding:0 calc(var(--u)*1);border-bottom:2px solid var(--ink);font:inherit;font-size:var(--t-body);font-weight:500;background:var(--paper);color:var(--ink)}
 .tags{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:calc(var(--u)*3);border-top:1px solid var(--ink);padding-top:calc(var(--u)*1)}
 .tags span{width:100%;font-size:var(--t-nav)}
 .tags button{min-height:calc(var(--u)*8);font-size:var(--t-body)}
@@ -410,7 +416,10 @@ const I18N = {
     monthDay: d => `${d.getMonth() + 1}월 ${d.getDate()}일`,
     month: m => `${m}월`,
     nthDay: n => `${fmt(n)}번째 날`,
-    noBirth: "생년월일을 넣으면<br>남은 날을 셉니다.", remind: "알림", remindAm: "아침", remindPm: "밤", remindAdd: "캘린더에", remindAmTitle: "오늘 받은 하루 · 아침 체크인", remindPmTitle: "오늘 받은 하루 · 밤 일기", birthPart: ["년", "월", "일"], birthSep: ["년", "월", "일"], addBirth: "생년월일 넣기",
+    noBirth: "생년월일을 넣으면<br>남은 날을 셉니다.", remind: "알림", remindAm: "아침", remindPm: "밤", remindAdd: "캘린더에", remindAmTitle: "오늘 받은 하루 · 아침 체크인", remindPmTitle: "오늘 받은 하루 · 밤 일기",
+    pingRow: "중간 알림", pingPer: "하루", pingTimes: "번", pingNote: "무작위 시각 · 30일치",
+    nowLabel: "지금", nowPh: "지금 하고 있는 것, 한 줄", nowAdd: "적기", nowNone: "아직 적은 줄이 없습니다", nowEmpty: "지금 뭐 하고 있나, 한 줄 적기",
+    nowQs: ["지금 뭘 피하려고 이걸 하고 있나?", "지난 2시간을 누가 찍었다면, 내가 원하는 삶이 뭐라고 볼까?", "지금 '이대로 가면' 쪽인가, '바라는 삶' 쪽인가?", "지금 뭐 하고 있나? 왜?", "오늘 아직 안 한 단 한 가지는?", "이 순간을 다시 살고 싶은가?"], birthPart: ["년", "월", "일"], birthSep: ["년", "월", "일"], addBirth: "생년월일 넣기",
     weekGoal: "이번 주 목표", pickWeekGoal: "이번 주 목표 고르기", none: "고르지 않음",
     diary: "일기", writeDiary: "일기 쓰기", diaryInfo: (n, first) => `${fmt(n)}자 · ${first}`, diaryEmpty: "더 남기고 싶은 날",
     close: "← 닫기", mood: "기분", weather: "날씨", moods: ["신남", "좋음", "보통", "슬픔", "화남"], weathers: ["맑음", "구름", "흐림", "비", "눈"],
@@ -490,7 +499,10 @@ const I18N = {
     monthDay: d => enDate(d, { month: "long", day: "numeric" }),
     month: m => enDate(new Date(2000, m - 1, 1), { month: "short" }),
     nthDay: n => `Day ${fmt(n)}`,
-    noBirth: "Enter your birth date<br>to count the days left.", remind: "Reminders", remindAm: "AM", remindPm: "PM", remindAdd: "To calendar", remindAmTitle: "A Day Given · Morning check-in", remindPmTitle: "A Day Given · Night diary", birthPart: ["Year", "Month", "Day"], birthSep: ["/", "/", ""], addBirth: "Add birth date",
+    noBirth: "Enter your birth date<br>to count the days left.", remind: "Reminders", remindAm: "AM", remindPm: "PM", remindAdd: "To calendar", remindAmTitle: "A Day Given · Morning check-in", remindPmTitle: "A Day Given · Night diary",
+    pingRow: "Random pings", pingPer: "", pingTimes: "a day", pingNote: "Random times · 30 days",
+    nowLabel: "Now", nowPh: "What you're doing, one line", nowAdd: "Add", nowNone: "Nothing written yet", nowEmpty: "What are you doing now? One line",
+    nowQs: ["What am I avoiding by doing this right now?", "If someone filmed the last two hours, what would they say I want?", "Right now, am I heading toward 'If nothing changes' or 'The life I want'?", "What am I doing right now, and why?", "What's the one thing I haven't done yet today?", "Would I want to live this moment again?"], birthPart: ["Year", "Month", "Day"], birthSep: ["/", "/", ""], addBirth: "Add birth date",
     weekGoal: "Week goal", pickWeekGoal: "Choose this week's goal", none: "None",
     diary: "Diary", writeDiary: "Write in diary", diaryInfo: (n, first) => `${fmt(n)} chars · ${first}`, diaryEmpty: "More to say today?",
     close: "← Close", mood: "Mood", weather: "Weather", moods: ["Great", "Good", "Okay", "Sad", "Angry"], weathers: ["Sun", "Clouds", "Gray", "Rain", "Snow"],
@@ -605,7 +617,7 @@ function parseState(o) {
    기기끼리 맞출 때는 더 늦게 고친 쪽이 이긴다. 값이 null이면 지운 칸이다. */
 const ENTRY_KEY = /^(d:\d{4}-\d{2}-\d{2}|m:\d{4}-\d{2}|y:\d{4}|w:\d{4}-\d{2}-\d{2}|s)$/;
 const ENTRY_FIELDS = {
-  d: { alive: "flag", oneDone: "flag", oneFor: "slot", thanks: "text", one: "text", relive: "text", ask: "text", askQ: "text", diary: "long", mood: "mood", weather: "weather", title: "line", tags: "tags" },
+  d: { alive: "flag", oneDone: "flag", oneFor: "slot", thanks: "text", one: "text", relive: "text", ask: "text", askQ: "text", diary: "long", mood: "mood", weather: "weather", title: "line", tags: "tags", now: "long" },
   m: { project: "text", g2: "text", g3: "text", x1: "flag", x2: "flag", x3: "flag" },
   y: { g1: "text", g2: "text", g3: "text", x1: "flag", x2: "flag", x3: "flag" },
   w: { g1: "text", g2: "text", g3: "text", x1: "flag", x2: "flag", x3: "flag" },
@@ -770,7 +782,7 @@ const weekKey = d => `w:${ymd(mondayOf(d))}`;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 /* ---------- 화면 ---------- */
-const ui = { tab: "today", rite: null, page: 0, arch: "write", month: null, day: null, login: null, lineShift: 0, write: null, q: "", remind: { am: "08:00", pm: "22:00" } };
+const ui = { tab: "today", rite: null, page: 0, arch: "write", month: null, day: null, login: null, lineShift: 0, write: null, q: "", remind: { am: "08:00", pm: "22:00", n: 4 }, now: null };
 const view = document.getElementById("view");
 const mesoLine = (L, u) => T.meso(L.meso.decade, u, L.meso.n[u]);
 
@@ -811,10 +823,11 @@ function render() {
       <div class="go-wrap"><button class="go" data-go="settings"><span>${T.addBirth}</span><span>→</span></button></div>`;
     return;
   }
-  if (ui.write) renderWrite(today, ui.write);
+  if (ui.now) renderNow(today, ui.now);
+  else if (ui.write) renderWrite(today, ui.write);
   else ({ today: renderToday, goals: renderGoals, life: renderLife, archive: renderArchive, settings: renderSettings })[ui.tab](today, key);
   fitMega(view);
-  if (ui.tab === "today" && !ui.write) fitToday();
+  if (ui.tab === "today" && !ui.write && !ui.now) fitToday();
   fitView();
 }
 
@@ -868,8 +881,38 @@ function renderWrite(today, k, head) {
     ${pick("mood", T.mood, MOODS, T.moods)}${pick("weather", T.weather, WEATHERS, T.weathers)}
     <textarea id="f-diary" class="w-text" data-field="diary" data-day="${k}" maxlength="${DIARY_MAX}" placeholder="${T.diaryPh}" aria-label="${T.diary}">${esc(v.diary || "")}</textarea>
     <div class="w-foot"><input id="f-tags" data-field="tags" data-day="${k}" value="${esc(tagList(v).map(t => `#${t}`).join(" "))}" placeholder="${T.tagsPh}" aria-label="${T.tags}" autocomplete="off" enterkeyhint="done"><span id="w-n">${T.count((v.diary || "").length, DIARY_MAX)}</span></div>
+    ${k === ymd(today) || nowLines(v).length ? nowRow(k, v) : ""}
     ${ago ? `<button class="g-for w-ago" data-day="${ago.k}"><small>${T.yearsAgo(ago.i)}</small><b>${esc(ago.v.title || ago.v.diary.trim().split("\n")[0])}</b><i>→</i></button>` : ""}`;
 }
+/* "지금" 기록. 댄 코의 하루 리셋처럼 낮에 무작위로 울리는 알림(캘린더 일정)에서 링크를 누르면 열린다.
+   알림의 질문을 크게 띄우고, 한 줄 적으면 "HH:MM 내용"으로 그날 now 칸에 한 줄씩 쌓인다. 지난 날은 읽기만 한다. */
+const nowLines = v => v && v.now ? v.now.split("\n").filter(Boolean) : [];
+function renderNow(today, o) {
+  const k = o.k || ymd(today), live = k === ymd(today), lines = nowLines(state.days[k]);
+  view.innerHTML = `<div class="d-top"><button data-now-close>${T.close}</button><span>${T.longDate(parseYmd(k))}</span></div>
+    ${live ? `<h2 class="now-q">${esc(T.nowQs[(o.q || 0) % T.nowQs.length])}</h2>
+    <div class="w-foot now-in"><input id="f-now" placeholder="${T.nowPh}" aria-label="${T.nowLabel}" maxlength="200" autocomplete="off" enterkeyhint="done"><button class="act" data-act="now-add">${T.nowAdd}</button></div>` : `<h2 class="now-q">${T.nowLabel}</h2>`}
+    <ol class="now-log">${lines.map(l => `<li>${esc(l)}</li>`).join("") || `<li class="none">${T.nowNone}</li>`}</ol>`;
+  if (live) document.getElementById("f-now").focus();
+}
+function addNow() {
+  const el = document.getElementById("f-now"), text = el.value.trim().replace(/\s+/g, " ");
+  if (!text) return;
+  const k = ui.now.k || ymd(logicalToday()), d = new Date();
+  const line = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")} ${text}`;
+  setField(`d:${k}`, "now", CLEAN.long([...nowLines(state.days[k]), line].join("\n")));
+  render();
+}
+const nowRow = (k, v) => `<button class="g-for w-now" data-now-day="${k}"><small>${T.nowLabel}</small><b>${nowLines(v).length ? esc(nowLines(v).slice(-1)[0]) : T.nowEmpty}</b><i>→</i></button>`;
+/* 앱 주소 끝의 #now=질문번호. 알림 링크가 이 주소로 앱을 연다. */
+function readNowHash() {
+  const m = location.hash.match(/^#now(?:=(\d+))?$/);
+  if (!m) return false;
+  ui.now = { q: Number(m[1] || 0) };
+  history.replaceState(null, "", location.pathname + location.search);
+  return true;
+}
+
 /* 같은 날짜에 일기(제목이나 글)가 있는 가장 가까운 해. 2월 29일은 윤년에만 맞는다. */
 function yearAgo(k) {
   const d = parseYmd(k), by = Number(state.settings.birth.slice(0, 4));
@@ -1076,7 +1119,7 @@ function weekIndex(birth, d) {
 
 /* ---------- 기록 ----------
    달력(비리얼 메모리처럼 한 달), 목록, 하루 한 장. 지난 날도 하루 한 장에서 고칠 수 있다. */
-const TEXT_FIELDS = ["title", "thanks", "one", "relive", "ask", "diary", "tags"];
+const TEXT_FIELDS = ["title", "thanks", "one", "relive", "ask", "diary", "tags", "now"];
 const hasText = v => !!v && TEXT_FIELDS.some(f => v[f]);
 const firstText = v => v.title || v.one || v.thanks || v.relive || v.ask || (v.diary || "").trim().split("\n")[0];
 const doneText = v => v.one ? (v.oneDone ? T.done : T.notDone) : "";
@@ -1212,6 +1255,7 @@ function renderDay(today, k) {
     <div class="field f-day"><label for="f-ask">${esc(v.askQ || askOf(d))}</label>
       <input id="f-ask" data-field="ask" data-day="${k}" data-ask="${esc(v.askQ || askOf(d))}" value="${esc(v.ask || "")}" placeholder="${T.empty}" autocomplete="off" enterkeyhint="done"></div>
     ${diaryRow(k, v)}
+    ${nowLines(v).length ? nowRow(k, v) : ""}
     <div class="pager d-nav"><button data-day="${shift(-1)}" ${shift(-1) < state.settings.birth ? "disabled" : ""}>${T.prevDay}</button><span></span><button data-day="${shift(1)}" ${shift(1) > ymd(today) ? "disabled" : ""}>${T.nextDay}</button></div>`;
 }
 
@@ -1230,6 +1274,7 @@ function renderSettings(today, key) {
       <button class="act" data-act="unalive" ${alive ? "" : "disabled"}>${T.uncheck}</button></div></div>
     <div class="kv"><span>${T.remind}</span><div class="v remind"><span><label>${T.remindAm} <input type="time" id="f-ram" value="${ui.remind.am}"></label> <label>${T.remindPm} <input type="time" id="f-rpm" value="${ui.remind.pm}"></label></span>
       <button class="act" data-act="remind-ics">${T.remindAdd}</button></div></div>
+    <div class="kv"><span>${T.pingRow}</span><div class="v remind"><label>${T.pingPer} <select id="f-rn">${[0, 2, 3, 4, 5, 6, 8].map(n => `<option value="${n}" ${n === ui.remind.n ? "selected" : ""}>${n}</option>`).join("")}</select> ${T.pingTimes}</label><small class="note">${T.pingNote}</small></div></div>
     ${syncRow()}
     <div class="kv"><span>${T.backup}</span><div class="v"><span>${T.daysCount(Object.keys(state.days).length)}</span>
       <span><button class="act" data-act="export">${T.export}</button> <button class="act" data-act="import">${T.import}</button></span></div></div>
@@ -1280,6 +1325,8 @@ view.addEventListener("click", e => {
   }
   if (t.dataset.tag) { ui.arch = "find"; ui.q = `#${t.dataset.tag}`; ui.page = 0; render(); return; }
   if (t.hasAttribute("data-write-close")) { ui.write = null; render(); return; }
+  if (t.hasAttribute("data-now-close")) { ui.now = null; render(); return; }
+  if (t.dataset.nowDay) { ui.now = { k: t.dataset.nowDay, q: Math.floor(Math.random() * T.nowQs.length) }; render(); return; }
   if (t.dataset.pick) {
     const ek = `d:${t.dataset.day}`, f = t.dataset.pick;
     setField(ek, f, (state.days[t.dataset.day] || {})[f] === t.dataset.val ? null : t.dataset.val);
@@ -1308,6 +1355,7 @@ view.addEventListener("click", e => {
     case "export": exportJson(); return;
     case "export-md": exportMarkdown(); return;
     case "remind-ics": remindIcs(); return;
+    case "now-add": addNow(); return;
     case "import-md": document.getElementById("importMd").click(); return;
     case "import": document.getElementById("importFile").click(); return;
     case "poster": renderPoster(); return;
@@ -1345,6 +1393,7 @@ view.addEventListener("input", e => {
   setField(ek, f, v);
 });
 view.addEventListener("change", e => {
+  if (e.target.id === "f-rn") { ui.remind.n = Number(e.target.value); return; }
   if (e.target.id === "f-ram" || e.target.id === "f-rpm") { if (/^\d{2}:\d{2}/.test(e.target.value)) ui.remind[e.target.id === "f-ram" ? "am" : "pm"] = e.target.value.slice(0, 5); return; }
   if (e.target.dataset.bpart && readBirth()) setField("s", "birth", readBirth());
   if (e.target.dataset.bpart && readBirth()) setTimeout(() => { const id = document.activeElement?.id; render(); if (id) document.getElementById(id)?.focus(); }, 0);
@@ -1354,6 +1403,7 @@ view.addEventListener("keydown", e => {
   if (e.key !== "Enter" || e.target.tagName !== "INPUT" || e.target.type === "date") return;
   if (e.target.id === "f-pass") { logIn("login"); return; }
   if (e.target.id === "f-title") { e.preventDefault(); document.getElementById("f-diary").focus(); return; }
+  if (e.target.id === "f-now") { e.preventDefault(); addNow(); return; }
   const inputs = [...view.querySelectorAll("input:not([type=date])")];
   const next = inputs[inputs.indexOf(e.target) + 1];
   next ? next.focus() : e.target.blur();
@@ -1384,11 +1434,12 @@ function mergeDays(base, incoming) {
 function remindIcs() {
   const esc = t => t.replace(/[\\;,]/g, m => "\\" + m);
   const day = ymd(logicalToday()).replace(/-/g, ""), stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, "");
-  const ev = (id, hm, title) => ["BEGIN:VEVENT", `UID:haru-${id}-${stamp}@sao-ka0n.github.io`, `DTSTAMP:${stamp}`,
+  const ev = (id, hm, title) => ["BEGIN:VEVENT", `UID:haru-${id}@sao-ka0n.github.io`, `DTSTAMP:${stamp}`,
     `DTSTART:${day}T${hm.replace(":", "")}00`, "DURATION:PT5M", "RRULE:FREQ=DAILY", `SUMMARY:${esc(title)}`,
     `DESCRIPTION:${esc(APP_URL)}`, `URL:${APP_URL}`, "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${esc(title)}`, "TRIGGER:PT0M", "END:VALARM", "END:VEVENT"];
-  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//A Day Given//EN", "CALSCALE:GREGORIAN",
-    ...ev("am", ui.remind.am, T.remindAmTitle), ...ev("pm", ui.remind.pm, T.remindPmTitle), "END:VCALENDAR"].join("\r\n") + "\r\n";
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//A Day Given//EN", "CALSCALE:GREGORIAN",
+    ...ev("am", ui.remind.am, T.remindAmTitle), ...ev("pm", ui.remind.pm, T.remindPmTitle), ...pingEvents(stamp, esc), "END:VCALENDAR"];
+  const ics = lines.map(foldIcs).join("\r\n") + "\r\n";
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
   a.download = "haru-reminders.ics";
@@ -1396,6 +1447,47 @@ function remindIcs() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 const APP_URL = "https://sao-ka0n.github.io/memento-mori/";
+/* 캘린더 파일은 한 줄이 75바이트를 넘으면 접어야 한다(다음 줄을 공백으로 시작). 한글은 글자당 3바이트라 질문 제목이 넘친다. */
+function foldIcs(line) {
+  const out = [];
+  let cur = "", n = 0;
+  for (const ch of line) {
+    const b = new TextEncoder().encode(ch).length;
+    if (n + b > (out.length ? 74 : 75)) { out.push(cur); cur = ""; n = 0; }
+    cur += ch; n += b;
+  }
+  out.push(cur);
+  return out.join("\r\n ");
+}
+/* 무작위 알림: 오늘부터 30일, 날마다 아침·밤 시간 사이(앞뒤 30분 제외)에서 N번을 새로 뽑는다. 알림끼리는 1시간 이상 떨어뜨린다.
+   캘린더 반복 일정은 매일 같은 시각만 되므로 날마다 따로 넣는다. 질문은 차례로 돌아간다. */
+function pingTimes(n, from, to) {
+  const gap = Math.min(60, (to - from) / n);
+  for (let tries = 0; tries < 500; tries++) {
+    const t = Array.from({ length: n }, () => from + Math.floor(Math.random() * (to - from))).sort((a, b) => a - b);
+    if (t.every((x, i) => !i || x - t[i - 1] >= gap)) return t;
+  }
+  return Array.from({ length: n }, (_, i) => Math.round(from + (i + .5) * (to - from) / n));
+}
+function pingEvents(stamp, esc) {
+  const n = ui.remind.n;
+  if (!n) return [];
+  const mins = hm => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
+  const am = mins(ui.remind.am);
+  let pm = mins(ui.remind.pm);
+  if (pm <= am) pm += 1440;
+  const from = am + 30, to = Math.max(from + n, pm - 30);
+  const base = logicalToday(), out = [];
+  const fmtLocal = d => `${ymd(d).replace(/-/g, "")}T${String(d.getHours()).padStart(2, "0")}${String(d.getMinutes()).padStart(2, "0")}00`;
+  for (let day = 0; day < 30; day++) pingTimes(n, from, to).forEach((m, i) => {
+    const at = new Date(base.getFullYear(), base.getMonth(), base.getDate() + day, 0, m);
+    const q = (day * n + i) % T.nowQs.length, url = `${APP_URL}#now=${q}`;
+    out.push("BEGIN:VEVENT", `UID:haru-now-${ymd(at).replace(/-/g, "")}-${i}@sao-ka0n.github.io`, `DTSTAMP:${stamp}`, `DTSTART:${fmtLocal(at)}`,
+      "DURATION:PT5M", `SUMMARY:${esc(T.nowQs[q])}`, `DESCRIPTION:${esc(url)}`, `URL:${url}`,
+      "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${esc(T.nowQs[q])}`, "TRIGGER:PT0M", "END:VALARM", "END:VEVENT");
+  });
+  return out;
+}
 
 function exportJson() {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
@@ -1407,7 +1499,7 @@ function exportJson() {
 }
 /* 옵시디언용 마크다운. 하루 일기(haru-diary)와 같은 경로·프론트매터(date, mood, weather, tags)에
    이 앱의 짧은 칸을 속성으로 더한다. 문자열은 JSON 따옴표로 쓰면 YAML에서도 그대로 읽힌다. */
-const MD_FIELDS = ["thanks", "one", "relive", "askQ", "ask"];
+const MD_FIELDS = ["thanks", "one", "relive", "askQ", "ask", "now"];
 function dayMarkdown(k, v) {
   const fm = [`date: ${k}`];
   if (v.title) fm.push(`title: ${JSON.stringify(v.title)}`);
@@ -1472,7 +1564,7 @@ document.getElementById("importFile").addEventListener("change", async e => {
 
 /* 옵시디언·하루 일기의 .md를 읽는다. 날짜는 프론트매터 date, 없으면 파일 이름의 YYYY-MM-DD. 본문은 일기.
    프론트매터는 "키: 값" 한 줄씩(값은 따옴표 문자열, [a, b] 목록, true/false)과 그 아래 "- 값" 목록만 읽는다. */
-const MD_IN = { title: "line", tags: "tags", mood: "mood", weather: "weather", thanks: "text", one: "text", oneDone: "flag", relive: "text", askQ: "text", ask: "text" };
+const MD_IN = { title: "line", tags: "tags", mood: "mood", weather: "weather", thanks: "text", one: "text", oneDone: "flag", relive: "text", askQ: "text", ask: "text", now: "long" };
 function yamlScalar(s) {
   if (/^".*"$/.test(s)) { try { return JSON.parse(s); } catch { return s.slice(1, -1); } }
   if (/^'.*'$/.test(s)) return s.slice(1, -1).replace(/''/g, "'");
@@ -1858,7 +1950,9 @@ window.addEventListener("resize", () => {
   if (document.body.classList.contains("poster")) renderPoster(); else render();
 });
 applyLang();
+readNowHash();
 render();
+window.addEventListener("hashchange", () => { if (readNowHash()) { ui.write = null; render(); } });
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(err => console.error("오프라인 준비에 실패했습니다", err));
 navigator.storage?.persist?.();
 syncNow();
