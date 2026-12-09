@@ -211,6 +211,8 @@ nav button[aria-current="page"]{background:var(--ink);color:var(--paper);font-we
 .kv .v input:not([type=date]){width:100%;min-height:calc(var(--u)*8.5);border-bottom:2px solid var(--ink);font-size:var(--t-body);font-weight:500}
 .kv .v input::placeholder,.proj input::placeholder{color:var(--ink);opacity:1;font-weight:400;font-size:var(--t-nav)}
 .kv small{display:block;font-size:var(--t-nav)}
+.kv .v small.note{flex:1;min-width:0}
+.kv .v small.hint{flex-basis:100%;margin-top:calc(var(--u)*-1.2);line-height:1.3}
 .kv .v.login input:not([type=date]){width:calc(50% - var(--u))}
 .kv .v.login small{flex:1}
 .act{min-height:calc(var(--u)*9.5);padding:0 calc(var(--u)*1.6);font-size:var(--t-body);text-align:center}
@@ -297,7 +299,7 @@ body.poster #app{display:none}
 <div id="poster"></div>
 <div id="print"></div>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
-<input type="file" id="importMd" accept=".md,text/markdown" multiple hidden>
+<input type="file" id="importMd" accept=".md,.txt,.html,.htm,.json,.zip,text/markdown,text/plain,text/html,application/json,application/zip" multiple hidden>
 
 <script>
 "use strict";
@@ -405,7 +407,7 @@ const I18N = {
     monthDay: d => `${d.getMonth() + 1}월 ${d.getDate()}일`,
     month: m => `${m}월`,
     nthDay: n => `${fmt(n)}번째 날`,
-    noBirth: "생년월일을 넣으면<br>남은 날을 셉니다.", birthPart: ["년", "월", "일"], addBirth: "생년월일 넣기",
+    noBirth: "생년월일을 넣으면<br>남은 날을 셉니다.", birthPart: ["년", "월", "일"], birthSep: ["년", "월", "일"], addBirth: "생년월일 넣기",
     weekGoal: "이번 주 목표", pickWeekGoal: "이번 주 목표 고르기", none: "고르지 않음",
     diary: "일기", writeDiary: "일기 쓰기", diaryInfo: (n, first) => `${fmt(n)}자 · ${first}`, diaryEmpty: "더 남기고 싶은 날",
     close: "← 닫기", mood: "기분", weather: "날씨", moods: ["신남", "좋음", "보통", "슬픔", "화남"], weathers: ["맑음", "구름", "흐림", "비", "눈"],
@@ -427,7 +429,7 @@ const I18N = {
     monthTitle: d => `${d.getMonth() + 1}월`, monthHint: "한 달 동안 밀고 갈 것",
     weekTitle: (a, b) => `이번 주 ${a.getMonth() + 1}.${a.getDate()}–${b.getMonth() + 1}.${b.getDate()}`, weekHint: "이번 주에 끝낼 것",
     done: "해냄", notDone: "못 함", oneMore: "하나 더", goalCount: (n, d) => `${n}개 중 ${d}개 해냄`,
-    ultimate: "궁극 · 내가 바라는 삶", visionEmpty: "설정에서 비전을 적으면 여기 나옵니다",
+    ultimate: "궁극 · 내가 바라는 삶", visionEmpty: "설정에서 '바라는 삶'을 적으면 여기 나옵니다",
     legend: ["지나간 달", "이번 달", "기록 있는 달"], print: "인쇄", grid: "격자", thisWeek: "이번 주", nextWeek: "다음 주", poster: "포스터",
     arch: { write: "쓰기", cal: "달력", list: "목록", find: "찾기" }, prevMonth: "이전 달", nextMonth: "다음 달",
     archSum: (r, d, b) => `기록 ${r}일 · 해냄 ${d}일 · 최장 연속 ${b}일`,
@@ -439,22 +441,22 @@ const I18N = {
     backTo: (d, arch) => arch === "write" ? "← 일기" : arch === "find" ? "← 찾기" : `← ${d.getMonth() + 1}월 ${arch === "list" ? "목록" : "달력"}`,
     wokeUp: "눈을 뜬 날", leftThen: "그날 100세까지 남은 날", empty: "비어 있음",
     dayThanks: "살아 있어서 고마운 것", dayOne: "단 한 가지", dayRelive: "다시 살고 싶은 순간", prevDay: "← 전날", nextDay: "다음 날 →",
-    settings: "설정", birth: "생년월일", antiVision: "안티비전", antiPh: "아무것도 바꾸지 않은 10년 뒤의 화요일",
-    vision: "비전", visionPh: "이렇게 살고 싶다, 한 줄", mesoBy: "연령대 기준", age: "만 나이", calYear: "연 나이",
+    settings: "설정", birth: "생년월일", antiVision: "이대로 가면", antiPh: "예: 10년 뒤에도 같은 자리에서 폰만 보는 화요일 밤", antiHint: "아무것도 바꾸지 않으면 10년 뒤 어떤 하루일지",
+    vision: "바라는 삶", visionPh: "예: 아침엔 글 쓰고 저녁엔 가족과 걷는 삶", visionHint: "이렇게 살고 싶다는 한 줄. 목표 탭 맨 위에 보입니다", mesoBy: "연령대 기준", age: "만 나이", calYear: "연 나이",
     ageNote: "생일에 나이가 바뀝니다", yearNote: "1월 1일에 바뀝니다",
     checkin: "오늘 체크인", checked: "확인함", notYet: "아직 안 함", uncheck: "체크 취소",
     backup: "백업", daysCount: n => `${n}일치`, export: "내보내기", import: "불러오기",
-    obsidian: "옵시디언", mdNote: "날짜별 .md 묶음",
+    obsidian: "일기 파일", mdNote: "옵시디언·Apple·Day One",
     titlePh: "제목", tagsPh: "#태그 #띄어쓰기", tags: "태그",
     mdAsk: (d, s) => `일기를 가져옵니다. 내용이 더해지는 날 ${d}일${s ? `, 이미 내용이 있어 건너뛰는 칸 ${s}개` : ""}. 계속할까요?`,
-    mdNone: "가져올 일기가 없습니다. 날짜(YYYY-MM-DD)가 있는 .md 파일인지 확인해 주세요.", mdSame: "모두 이미 있는 내용입니다.",
+    mdNone: "가져올 일기가 없습니다. 옵시디언 .md, Apple 일기 내보내기 ZIP, Day One 내보내기 ZIP, 날짜가 이름에 들어간 .txt 파일을 고를 수 있습니다.", mdSame: "모두 이미 있는 내용입니다.",
     privacy: "개인정보 처리방침", deleteAccount: "계정 삭제",
     sync: "동기화", syncNote: "기기끼리 맞추기", login: "로그인", signup: "처음 가입", email: "이메일", password: "비밀번호 8자+",
     syncPaid: "동기화는 유료 기능입니다", syncErr: e => `안 됨: ${e}`, syncLast: t => `마지막 ${t}`, syncing: "맞추는 중",
     syncNow: "지금 맞추기", logout: "로그아웃",
     reLogin: "다시 로그인하세요", offline: "연결되지 않았습니다",
     badEmail: "이메일 주소를 확인하세요", shortPass: "비밀번호는 8자 이상",
-    authFail: (signup, msg) => `${signup ? "가입" : "로그인"}하지 못했습니다: ${msg}`,
+    authFail: (signup, msg) => `${signup ? "가입" : "로그인"}하지 못했습니다: ${msg}`, netFail: "서버에 닿지 않습니다. 와이파이가 켜져 있는지 확인해 주세요",
     confirmOn: "가입은 됐지만 메일 확인이 켜져 있어 로그인되지 않았습니다. Supabase에서 Confirm email을 끄세요",
     loginErrors: { "Invalid login credentials": "이메일이나 비밀번호가 틀렸습니다", "User already registered": "이미 가입한 이메일입니다. 로그인을 누르세요" },
     deleteAsk: "계정을 지울까요? 서버에 올린 기록이 모두 지워지고 되돌릴 수 없습니다. 이 기기의 기록은 남습니다.",
@@ -485,7 +487,7 @@ const I18N = {
     monthDay: d => enDate(d, { month: "long", day: "numeric" }),
     month: m => enDate(new Date(2000, m - 1, 1), { month: "short" }),
     nthDay: n => `Day ${fmt(n)}`,
-    noBirth: "Enter your birth date<br>to count the days left.", birthPart: ["Year", "Month", "Day"], addBirth: "Add birth date",
+    noBirth: "Enter your birth date<br>to count the days left.", birthPart: ["Year", "Month", "Day"], birthSep: ["/", "/", ""], addBirth: "Add birth date",
     weekGoal: "Week goal", pickWeekGoal: "Choose this week's goal", none: "None",
     diary: "Diary", writeDiary: "Write in diary", diaryInfo: (n, first) => `${fmt(n)} chars · ${first}`, diaryEmpty: "More to say today?",
     close: "← Close", mood: "Mood", weather: "Weather", moods: ["Great", "Good", "Okay", "Sad", "Angry"], weathers: ["Sun", "Clouds", "Gray", "Rain", "Snow"],
@@ -507,7 +509,7 @@ const I18N = {
     monthTitle: d => enDate(d, { month: "long" }), monthHint: "What you'll push this month",
     weekTitle: (a, b) => `This week ${a.getMonth() + 1}/${a.getDate()}–${b.getMonth() + 1}/${b.getDate()}`, weekHint: "What you'll finish this week",
     done: "Done", notDone: "Not done", oneMore: "One more", goalCount: (n, d) => `${d} of ${n} done`,
-    ultimate: "Ultimate · The life I want", visionEmpty: "Write your vision in Settings to see it here",
+    ultimate: "Ultimate · The life I want", visionEmpty: "Write 'The life I want' in Settings to see it here",
     legend: ["Past months", "This month", "Months with entries"], print: "Print", grid: "Grid", thisWeek: "This wk", nextWeek: "Next wk", poster: "Poster",
     arch: { write: "Write", cal: "Month", list: "List", find: "Find" }, prevMonth: "Previous month", nextMonth: "Next month",
     archSum: (r, d, b) => `${pl(r, "entry", "entries")} · ${d} done · best streak ${b}`,
@@ -519,22 +521,22 @@ const I18N = {
     backTo: (d, arch) => arch === "write" ? "← Diary" : arch === "find" ? "← Search" : `← ${enDate(d, { month: "short" })} ${arch === "list" ? "list" : "calendar"}`,
     wokeUp: "Woke up", leftThen: "Days left until 100 that day", empty: "Empty",
     dayThanks: "Grateful to be alive for", dayOne: "The one thing", dayRelive: "A moment to live again", prevDay: "← Prev day", nextDay: "Next day →",
-    settings: "Settings", birth: "Birth date", antiVision: "Anti-vision", antiPh: "A Tuesday ten years out, if nothing changes",
-    vision: "Vision", visionPh: "How you want to live, in one line", mesoBy: "Decades by", age: "Birthday", calYear: "Year",
+    settings: "Settings", birth: "Birth date", antiVision: "If nothing changes", antiPh: "e.g. Same desk, same phone, ten years on", antiHint: "What a day looks like in ten years if you change nothing",
+    vision: "The life I want", visionPh: "e.g. Write mornings, walk with family", visionHint: "How you want to live, in one line. Shown at the top of Goals", mesoBy: "Decades by", age: "Birthday", calYear: "Year",
     ageNote: "On your birthday", yearNote: "On January 1",
     checkin: "Today's check-in", checked: "Done", notYet: "Not yet", uncheck: "Undo",
     backup: "Backup", daysCount: n => pl(n, "day"), export: "Export", import: "Import",
-    obsidian: "Obsidian", mdNote: "One .md per day",
+    obsidian: "Diary files", mdNote: "Obsidian, Apple, Day One",
     titlePh: "Title", tagsPh: "#tags #like-this", tags: "Tags",
     mdAsk: (d, s) => `Import diary: ${pl(d, "day")} get new content${s ? `, ${pl(s, "field")} already filled will be skipped` : ""}. Continue?`,
-    mdNone: "Nothing to import. Check that the .md files have a date (YYYY-MM-DD).", mdSame: "Everything is already here.",
+    mdNone: "Nothing to import. Pick Obsidian .md files, an Apple Journal or Day One export ZIP, or .txt files with the date in the name.", mdSame: "Everything is already here.",
     privacy: "Privacy policy", deleteAccount: "Delete account",
     sync: "Sync", syncNote: "Across devices", login: "Log in", signup: "Sign up", email: "Email", password: "Password, 8+",
     syncPaid: "Sync is a paid feature", syncErr: e => `Failed: ${e}`, syncLast: t => `Last ${t}`, syncing: "Syncing",
     syncNow: "Sync now", logout: "Log out",
     reLogin: "Please log in again", offline: "Not connected",
     badEmail: "Check the email address", shortPass: "Password must be 8+ characters",
-    authFail: (signup, msg) => `Couldn't ${signup ? "sign up" : "log in"}: ${msg}`,
+    authFail: (signup, msg) => `Couldn't ${signup ? "sign up" : "log in"}: ${msg}`, netFail: "Can't reach the server. Check that Wi-Fi is on",
     confirmOn: "Signed up, but email confirmation is on, so you are not logged in.",
     loginErrors: { "Invalid login credentials": "Wrong email or password", "User already registered": "This email is already registered. Tap Log in" },
     deleteAsk: "Delete your account? Everything synced to the server will be erased and can't be recovered. Entries on this device stay.",
@@ -953,7 +955,7 @@ function renderGoals(today) {
 /* 생년월일은 연·월·일 숫자 칸 셋. 안드로이드 달력은 해를 넘기려면 달마다 눌러야 해서 쓰지 않는다. */
 function birthParts(b) {
   const [y = "", m = "", d = ""] = b ? b.split("-") : [];
-  const f = (id, v, len, ph, i) => `<input id="${id}" data-bpart="${len}" value="${v}" maxlength="${len}" inputmode="numeric" pattern="[0-9]*" placeholder="${ph}" aria-label="${T.birthPart[i]}" autocomplete="off" enterkeyhint="next"><span>${T.birthPart[i]}</span>`;
+  const f = (id, v, len, ph, i) => `<input id="${id}" data-bpart="${len}" value="${v}" maxlength="${len}" inputmode="numeric" pattern="[0-9]*" placeholder="${ph}" aria-label="${T.birthPart[i]}" autocomplete="off" enterkeyhint="next">${T.birthSep[i] ? `<span>${T.birthSep[i]}</span>` : ""}`;
   return f("f-by", y, 4, "1995", 0) + f("f-bm", m, 2, "03", 1) + f("f-bd", d, 2, "10", 2);
 }
 function readBirth() {
@@ -1216,8 +1218,8 @@ function renderSettings(today, key) {
   view.innerHTML = `<div class="a-head"><div class="mnav"><h2>${T.settings}</h2></div>
     <div class="switch">${Object.entries({ ko: "한국어", en: "English" }).map(([l, n]) => `<button data-lang="${l}" lang="${l}" aria-pressed="${lang === l}">${n}</button>`).join("")}</div></div><div class="set">
     <div class="kv"><span>${T.birth}</span><div class="v birth">${birthParts(s.birth)}</div></div>
-    <div class="kv"><span>${T.antiVision}</span><div class="v"><input data-setting="antiVision" value="${esc(s.antiVision)}" placeholder="${T.antiPh}" autocomplete="off" enterkeyhint="next"></div></div>
-    <div class="kv"><span>${T.vision}</span><div class="v"><input data-setting="vision" value="${esc(s.vision)}" placeholder="${T.visionPh}" autocomplete="off" enterkeyhint="done"></div></div>
+    <div class="kv"><span>${T.antiVision}</span><div class="v"><input data-setting="antiVision" value="${esc(s.antiVision)}" placeholder="${T.antiPh}" autocomplete="off" enterkeyhint="next"><small class="hint">${T.antiHint}</small></div></div>
+    <div class="kv"><span>${T.vision}</span><div class="v"><input data-setting="vision" value="${esc(s.vision)}" placeholder="${T.visionPh}" autocomplete="off" enterkeyhint="done"><small class="hint">${T.visionHint}</small></div></div>
     <div class="kv"><span>${T.mesoBy}</span><div class="v">
       <div class="switch"><button data-meso="age" aria-pressed="${s.mesoMode === "age"}">${T.age}</button><button data-meso="year" aria-pressed="${s.mesoMode === "year"}">${T.calYear}</button></div>
       <small>${s.mesoMode === "age" ? T.ageNote : T.yearNote}</small></div></div>
@@ -1226,7 +1228,7 @@ function renderSettings(today, key) {
     ${syncRow()}
     <div class="kv"><span>${T.backup}</span><div class="v"><span>${T.daysCount(Object.keys(state.days).length)}</span>
       <span><button class="act" data-act="export">${T.export}</button> <button class="act" data-act="import">${T.import}</button></span></div></div>
-    <div class="kv"><span>${T.obsidian}</span><div class="v"><span>${T.mdNote}</span><span><button class="act" data-act="export-md">${T.export}</button> <button class="act" data-act="import-md">${T.import}</button></span></div></div>
+    <div class="kv"><span>${T.obsidian}</span><div class="v"><small class="note">${T.mdNote}</small><span><button class="act" data-act="export-md">${T.export}</button> <button class="act" data-act="import-md">${T.import}</button></span></div></div>
     <p class="set-foot"><a href="privacy.html${lang === "en" ? "#en" : ""}">${T.privacy}</a>${auth ? `<button data-act="delete-account">${T.deleteAccount}</button>` : ""}</p>
   </div>`;
 }
@@ -1464,7 +1466,7 @@ function parseMd(name, text) {
     const raw = kv[2].trim();
     fm[last] = raw === "" ? [] : /^\[.*\]$/.test(raw) ? raw.slice(1, -1).split(",").map(x => yamlScalar(x.trim())).filter(x => x !== "") : yamlScalar(raw);
   }
-  const k = (String(fm.date || "").match(/\d{4}-\d{2}-\d{2}/) || name.match(/\d{4}-\d{2}-\d{2}/) || [])[0];
+  const k = (String(fm.date || "").match(/\d{4}-\d{2}-\d{2}/) || [])[0] || looseDate(name);
   if (!k || ymd(parseYmd(k)) !== k) return null;
   const got = {};
   const diary = CLEAN.long(m ? m[2] : text);
@@ -1478,16 +1480,98 @@ function parseMd(name, text) {
   }
   return { k, got };
 }
+
+/* 다른 일기 앱. 사진·위치는 빼고 날짜·글·태그만 읽는다.
+   Apple 일기: 내보내기 ZIP 안의 항목별 .html. 날짜는 .pageHeader(예: "Monday, 8 December 2025", "2025년 12월 8일 월요일"), 본문은 .p2·.p3 문단.
+   Day One: 내보내기 ZIP 안의 일기장별 .json. entries[]의 creationDate(그 항목의 timeZone 기준 날짜), text, tags. */
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+function looseDate(t) {
+  const valid = (y, m, d) => { const k = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`; return ymd(parseYmd(k)) === k ? k : null; };
+  let m = t.match(/(\d{4})-(\d{2})-(\d{2})/) || t.match(/(\d{4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일/) || t.match(/(\d{4})[./](\d{1,2})[./](\d{1,2})/);
+  if (m) return valid(m[1], +m[2], +m[3]);
+  const mon = (t.toLowerCase().match(/[a-z]{3,}/g) || []).map(w => MONTHS.indexOf(w.slice(0, 3))).find(i => i >= 0);
+  const y = t.match(/\b(\d{4})\b/), d = t.replace(/\b\d{4}\b/, "").match(/\b(\d{1,2})(?:st|nd|rd|th)?\b/);
+  return mon !== undefined && y && d ? valid(y[1], mon + 1, +d[1]) : null;
+}
+function parseAppleJournal(name, html) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const head = doc.querySelector(".pageHeader")?.textContent || "";
+  const k = looseDate(head) || looseDate(name);
+  if (!k) return [];
+  let paras = [...doc.querySelectorAll(".reflectionPrompt, .p2, .p3")].map(p => p.textContent.trim());
+  if (!paras.some(Boolean)) { doc.querySelectorAll(".pageHeader, .assetGrid, script, style").forEach(e => e.remove()); paras = [doc.body?.innerText || doc.body?.textContent || ""]; }
+  const diary = CLEAN.long(paras.join("\n").replace(/\n{3,}/g, "\n\n"));
+  return diary ? [{ k, got: { diary } }] : [];
+}
+function parseDayOne(json) {
+  const out = [];
+  for (const en of Array.isArray(json?.entries) ? json.entries : []) {
+    const at = new Date(en.creationDate);
+    if (isNaN(at)) continue;
+    let k;
+    try { k = at.toLocaleDateString("sv", { timeZone: en.timeZone || undefined }); } catch { k = ymd(at); }
+    const diary = CLEAN.long(String(en.text || "").replace(/^!\[\]\(dayone-moment:[^)]*\)\s*$/gm, "").replace(/\\([\\`*_{}[\]()#+\-.!])/g, "$1").replace(/\n{3,}/g, "\n\n"));
+    const tags = CLEAN.tags((en.tags || []).join(" "));
+    if (diary) out.push({ k, got: tags ? { diary, tags } : { diary } });
+  }
+  return out;
+}
+/* ZIP을 통째로 읽지 않고 목차(central directory)와 필요한 파일만 잘라 읽는다. 사진이 많은 내보내기도 메모리를 적게 쓴다. ZIP64는 읽지 않는다. */
+async function unzipText(file, want) {
+  const bytes = async (a, b) => new Uint8Array(await file.slice(a, b).arrayBuffer());
+  const tail = await bytes(Math.max(0, file.size - 65558), file.size);
+  const dv = new DataView(tail.buffer);
+  let e = tail.length - 22;
+  while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error("ZIP");
+  const count = dv.getUint16(e + 10, true), cdOff = dv.getUint32(e + 16, true), cdLen = dv.getUint32(e + 12, true);
+  const cd = await bytes(cdOff, cdOff + cdLen), c = new DataView(cd.buffer), dec = new TextDecoder();
+  const out = [];
+  for (let i = 0, p = 0; i < count; i++) {
+    const method = c.getUint16(p + 10, true), size = c.getUint32(p + 20, true), nl = c.getUint16(p + 28, true);
+    const name = dec.decode(cd.subarray(p + 46, p + 46 + nl)), local = c.getUint32(p + 42, true);
+    p += 46 + nl + c.getUint16(p + 30, true) + c.getUint16(p + 32, true);
+    if (!want(name) || /(^|\/)(__MACOSX|\.)/.test(name)) continue;
+    const lh = new DataView((await bytes(local, local + 30)).buffer), start = local + 30 + lh.getUint16(26, true) + lh.getUint16(28, true);
+    let data = await bytes(start, start + size);
+    if (method === 8) data = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+    else if (method !== 0) continue;
+    out.push({ name, text: dec.decode(data) });
+  }
+  return out;
+}
+const DIARY_FILE = /\.(md|markdown|txt|html?|json)$/i;
+function parseDiaryFile(name, text) {
+  const base = name.split("/").pop();
+  if (/\.json$/i.test(base)) { try { return parseDayOne(JSON.parse(text)); } catch { return []; } }
+  if (/\.html?$/i.test(base)) return base.toLowerCase() === "index.html" ? [] : parseAppleJournal(base, text);
+  const r = parseMd(base, text);
+  return r ? [r] : [];
+}
 document.getElementById("importMd").addEventListener("change", async e => {
   const files = [...e.target.files];
   e.target.value = "";
   if (!files.length) return;
   try {
+    const found = [];
+    for (const file of files) {
+      const texts = /\.zip$/i.test(file.name) ? await unzipText(file, n => DIARY_FILE.test(n)) : [{ name: file.name, text: await file.text() }];
+      for (const t of texts) found.push(...parseDiaryFile(t.name, t.text));
+    }
+    /* 같은 날 항목이 여럿이면(Apple 일기·Day One은 하루에 여러 번 쓸 수 있다) 글은 이어 붙이고 태그는 합친다. */
+    const byDay = {};
+    for (const r of found.sort((a, b) => a.k < b.k ? -1 : 1)) {
+      const o = byDay[r.k];
+      if (!o) { byDay[r.k] = { k: r.k, got: { ...r.got } }; continue; }
+      for (const [f, v] of Object.entries(r.got)) {
+        if (o.got[f] === undefined) o.got[f] = v;
+        else if (f === "diary") o.got.diary = CLEAN.long(`${o.got.diary}\n\n${v}`);
+        else if (f === "tags") o.got.tags = normTags(`${o.got.tags} ${v}`);
+      }
+    }
     const plan = {};
     let skipped = 0;
-    for (const file of files) {
-      const r = parseMd(file.name, await file.text());
-      if (!r) continue;
+    for (const r of Object.values(byDay)) {
       const cur = state.days[r.k] || {}, add = plan[r.k] || (plan[r.k] = {});
       for (const [f, v] of Object.entries(r.got)) {
         const have = add[f] ?? cur[f];
@@ -1518,7 +1602,9 @@ async function api(path, { method = "GET", body, signedIn = true } = {}) {
   if (signedIn) await freshToken();
   const headers = { apikey: SUPA.key, "Content-Type": "application/json" };
   if (signedIn) headers.Authorization = `Bearer ${auth.access_token}`;
-  const r = await fetch(SUPA.url + path, { method, headers, body: body && JSON.stringify(body) });
+  let r;
+  try { r = await fetch(SUPA.url + path, { method, headers, body: body && JSON.stringify(body) }); }
+  catch { throw new ApiError(0, T.netFail); } /* 응답 없이 끊김(오프라인, 막힌 네트워크). 브라우저 문구 "Failed to fetch"는 알아보기 어렵다. */
   const text = await r.text();
   const data = text ? JSON.parse(text) : null;
   if (!r.ok) throw new ApiError(r.status, data?.msg || data?.message || data?.error_description || r.statusText);
