@@ -11,12 +11,12 @@
 <title>오늘 받은 하루</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="preload" href="fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/PretendardSubset.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 /* 글꼴은 앱과 함께 저장해 인터넷 없이도 같은 모양으로 나온다. 둘 다 SIL OFL. */
 @font-face{font-family:"Archivo";src:url(fonts/Archivo.woff2) format("woff2");font-weight:400 800;font-display:swap;
   unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"Pretendard Variable";src:url(fonts/PretendardVariable.woff2) format("woff2");font-weight:45 920;font-display:swap}
+@font-face{font-family:"Pretendard Variable";src:url(fonts/PretendardSubset.woff2) format("woff2");font-weight:45 920;font-display:swap}
 /* 레퍼런스: Frost* (거대 숫자, 51% 두 단, 라벨+1px 줄), ETTI (리더 줄 목록), myoungaekim (라벨 열 + 값 열).
    E-ink 조건: 순흑·순백만, 회색·그림자·애니메이션 없음, 모서리 0. */
 :root{
@@ -32,6 +32,8 @@
 html,body{height:100%;background:var(--paper);color:var(--ink)}
 body{font-family:var(--sans);font-size:var(--t-body);line-height:1.4;word-break:keep-all;-webkit-tap-highlight-color:transparent;font-variant-numeric:tabular-nums}
 button,input,textarea{font:inherit;color:inherit;background:none;border:0;outline:0;text-align:left}
+/* 키보드로 옮겨 다닐 때만 보이는 포커스 테두리. 눌러서 고를 때(마우스·터치)는 보이지 않는다. */
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 button{cursor:pointer;touch-action:manipulation}
 #app{height:100dvh;display:grid;grid-template-rows:auto 1fr auto;padding:env(safe-area-inset-top) var(--pad) 0}
 
@@ -295,7 +297,7 @@ body.poster #app{display:none}
 </head>
 <body>
 <div id="app">
-  <header class="top"><b>오늘 받은 하루</b><span id="m-no"></span><span id="m-date"></span></header>
+  <header class="top"><b>오늘 받은 하루</b><span id="m-no" role="status"></span><span id="m-date"></span></header>
   <main id="view"></main>
   <nav id="tabs">
     <button data-tab="today">오늘</button>
@@ -416,7 +418,7 @@ const I18N = {
     monthDay: d => `${d.getMonth() + 1}월 ${d.getDate()}일`,
     month: m => `${m}월`,
     nthDay: n => `${fmt(n)}번째 날`,
-    noBirth: "생년월일을 넣으면<br>남은 날을 셉니다.", remind: "알림", remindAm: "아침", remindPm: "밤", remindAdd: "캘린더에", remindAmTitle: "오늘 받은 하루 · 아침 체크인", remindPmTitle: "오늘 받은 하루 · 밤 일기",
+    noBirth: "생년월일을 넣으면<br>남은 날을 셉니다.", doneJson: "백업 파일을 받았습니다", doneMd: ".md 묶음을 받았습니다", doneIcs: "캘린더 파일을 받았습니다", doneIn: n => `${n}일을 불러왔습니다`, remind: "알림", remindAm: "아침", remindPm: "밤", remindAdd: "캘린더에", remindAmTitle: "오늘 받은 하루 · 아침 체크인", remindPmTitle: "오늘 받은 하루 · 밤 일기",
     pingRow: "중간 알림", pingPer: "하루", pingTimes: "번", pingNote: "무작위 시각 · 30일치",
     nowLabel: "지금", nowPh: "지금 하고 있는 것, 한 줄", nowAdd: "적기", nowNone: "아직 적은 줄이 없습니다", nowEmpty: "지금 뭐 하고 있나, 한 줄 적기",
     nowQs: ["지금 뭘 피하려고 이걸 하고 있나?", "지난 2시간을 누가 찍었다면, 내가 원하는 삶이 뭐라고 볼까?", "지금 '이대로 가면' 쪽인가, '바라는 삶' 쪽인가?", "지금 뭐 하고 있나? 왜?", "오늘 아직 안 한 단 한 가지는?", "이 순간을 다시 살고 싶은가?"], birthPart: ["년", "월", "일"], birthSep: ["년", "월", "일"], addBirth: "생년월일 넣기",
@@ -499,7 +501,7 @@ const I18N = {
     monthDay: d => enDate(d, { month: "long", day: "numeric" }),
     month: m => enDate(new Date(2000, m - 1, 1), { month: "short" }),
     nthDay: n => `Day ${fmt(n)}`,
-    noBirth: "Enter your birth date<br>to count the days left.", remind: "Reminders", remindAm: "AM", remindPm: "PM", remindAdd: "To calendar", remindAmTitle: "A Day Given · Morning check-in", remindPmTitle: "A Day Given · Night diary",
+    noBirth: "Enter your birth date<br>to count the days left.", doneJson: "Backup saved", doneMd: ".md files saved", doneIcs: "Calendar file saved", doneIn: n => `Imported ${pl(n, "day")}`, remind: "Reminders", remindAm: "AM", remindPm: "PM", remindAdd: "To calendar", remindAmTitle: "A Day Given · Morning check-in", remindPmTitle: "A Day Given · Night diary",
     pingRow: "Random pings", pingPer: "", pingTimes: "a day", pingNote: "Random times · 30 days",
     nowLabel: "Now", nowPh: "What you're doing, one line", nowAdd: "Add", nowNone: "Nothing written yet", nowEmpty: "What are you doing now? One line",
     nowQs: ["What am I avoiding by doing this right now?", "If someone filmed the last two hours, what would they say I want?", "Right now, am I heading toward 'If nothing changes' or 'The life I want'?", "What am I doing right now, and why?", "What's the one thing I haven't done yet today?", "Would I want to live this moment again?"], birthPart: ["Year", "Month", "Day"], birthSep: ["/", "/", ""], addBirth: "Add birth date",
@@ -799,6 +801,15 @@ function applyLang() {
   document.querySelectorAll("#tabs button").forEach(b => { b.textContent = T.tabs[b.dataset.tab]; });
 }
 
+const headNo = today => state.settings.birth ? T.nthDay(diffDays(parseYmd(state.settings.birth), today) + 1) : "";
+/* 끝난 일(내보내기·불러오기)을 머리 줄 가운데에 4초 띄운다. 화면을 다시 그리지 않아 쓰던 글자와 커서는 그대로다. */
+function flash(text) {
+  flash.until = Date.now() + 4000; flash.text = text;
+  document.getElementById("m-no").textContent = text;
+  setTimeout(() => { if (Date.now() >= flash.until) document.getElementById("m-no").textContent = headNo(logicalToday()); }, 4050);
+}
+flash.until = 0;
+
 /* 거대 숫자를 줄 폭에 꽉 맞춘다. 높이는 화면 높이의 maxVh를 넘지 않는다. */
 function fitMega(root = document) {
   root.querySelectorAll(".mega").forEach(el => {
@@ -813,7 +824,7 @@ function render() {
   const today = logicalToday();
   const key = ymd(today);
   document.getElementById("m-date").textContent = T.head(today);
-  document.getElementById("m-no").textContent = state.settings.birth ? T.nthDay(diffDays(parseYmd(state.settings.birth), today) + 1) : "";
+  document.getElementById("m-no").textContent = Date.now() < flash.until ? flash.text : headNo(today);
   document.querySelectorAll("#tabs button").forEach(b => {
     if (b.dataset.tab === ui.tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   });
@@ -1444,6 +1455,7 @@ function remindIcs() {
   a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
   a.download = "haru-reminders.ics";
   a.click();
+  flash(T.doneIcs);
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 const APP_URL = "https://sao-ka0n.github.io/memento-mori/";
@@ -1495,6 +1507,7 @@ function exportJson() {
   a.href = URL.createObjectURL(blob);
   a.download = `memento-${ymd(logicalToday())}.json`;
   a.click();
+  flash(T.doneJson);
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 /* 옵시디언용 마크다운. 하루 일기(haru-diary)와 같은 경로·프론트매터(date, mood, weather, tags)에
@@ -1541,6 +1554,7 @@ function exportMarkdown() {
   a.href = URL.createObjectURL(zipStore(files));
   a.download = `memento-md-${ymd(logicalToday())}.zip`;
   a.click();
+  flash(T.doneMd);
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
@@ -1559,6 +1573,7 @@ document.getElementById("importFile").addEventListener("change", async e => {
       if (v !== SETTING_DEFAULTS[f] && (adopt || ((f === "antiVision" || f === "vision") && !state.settings[f]))) stamp("s", f, v);
     }
     save(); saveSync(); scheduleSync(); render();
+    flash(T.doneIn(m.added + m.merged));
   } catch (err) { alert(T.importFail(err.message)); }
 });
 
@@ -1700,6 +1715,7 @@ document.getElementById("importMd").addEventListener("change", async e => {
     if (!confirm(T.mdAsk(days.length, skipped))) return;
     for (const [k, o] of days) for (const [f, v] of Object.entries(o)) stamp(`d:${k}`, f, v);
     save(); saveSync(); scheduleSync(); render();
+    flash(T.doneIn(days.length));
   } catch (err) { alert(T.importFail(err.message)); }
 });
 
