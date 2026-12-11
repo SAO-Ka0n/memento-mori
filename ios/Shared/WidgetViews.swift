@@ -68,7 +68,9 @@ struct TodayMedium: View {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     if b.oneDone { Text("✓").font(.system(size: 13, weight: .heavy)) }
                     Text(b.one ?? w.noOne).font(.system(size: 15, weight: .bold)).lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)   // 긴 문장도 두 줄까지 (목표 줄보다 먼저 자리를 받는다)
                 }
+                .layoutPriority(1)
                 Rectangle().frame(height: 1).padding(.vertical, 3)
                 Text(w.week).font(.system(size: 10))
                 if b.goals.isEmpty {

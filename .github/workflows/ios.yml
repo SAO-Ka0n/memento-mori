@@ -34,6 +34,7 @@ jobs:
         run: |
           APP=$(find ios/build/Build/Products -name Haru.app -path '*iphonesimulator*' | head -1)
           xcrun simctl install "$UDID" "$APP"
+          xcrun simctl terminate "$UDID" io.github.saoka0n.adaygiven || true   # 시험이 띄워 둔 앱(권한 창 포함)을 닫고 새로 띄운다
           SIMCTL_CHILD_HARU_SKIP_PERMISSIONS=1 xcrun simctl launch "$UDID" io.github.saoka0n.adaygiven
           sleep 20
           xcrun simctl io "$UDID" screenshot out/app.png
