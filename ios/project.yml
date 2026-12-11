@@ -1,0 +1,75 @@
+# XcodeGen 설정. Mac에서 `brew install xcodegen && xcodegen generate`로 Haru.xcodeproj를 만든다.
+# 기기에 설치할 때는 Xcode에서 두 타깃(Haru, HaruWidgets)의 Signing 팀을 내 팀으로 고른다.
+name: Haru
+options:
+  bundleIdPrefix: io.github.saoka0n
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  Haru:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: 오늘 받은 하루
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSHealthShareUsageDescription: 잠금화면 위젯에 최근 체중을 보여 주려고 읽습니다. 건강 데이터는 이 기기 밖으로 나가지 않습니다.
+        NSCalendarsFullAccessUsageDescription: 홈 화면 위젯에 오늘 일정을 보여 주려고 읽습니다. 일정은 이 기기 밖으로 나가지 않습니다.
+    entitlements:
+      path: App/Haru.entitlements
+      properties:
+        com.apple.security.application-groups: [group.io.github.saoka0n.adaygiven]
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.saoka0n.adaygiven
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    dependencies:
+      - target: HaruWidgets
+  HaruWidgets:
+    type: app-extension
+    platform: iOS
+    sources: [Widget, Shared]
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: 오늘 받은 하루
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        NSHealthShareUsageDescription: 잠금화면 위젯에 최근 체중을 보여 주려고 읽습니다.
+        NSCalendarsFullAccessUsageDescription: 홈 화면 위젯에 오늘 일정을 보여 주려고 읽습니다.
+    entitlements:
+      path: Widget/HaruWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.io.github.saoka0n.adaygiven]
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.saoka0n.adaygiven.widgets
+  HaruTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: Haru
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Haru:
+    build:
+      targets:
+        Haru: all
+    test:
+      targets: [HaruTests]

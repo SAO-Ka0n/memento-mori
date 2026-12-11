@@ -1,0 +1,44 @@
+# iOS 앱(ios/)을 macOS 서버에서 빌드하고, 시험을 돌리고, 위젯 이미지와 앱 화면을 내려받을 수 있게 올린다.
+# 서명하지 않는다(CODE_SIGNING_ALLOWED=NO). 기기 설치용 서명은 Mac의 Xcode나 TestFlight에서 한다.
+name: iOS
+on:
+  push:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: cd ios && xcodegen generate
+      - name: Pick a simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          d = json.load(sys.stdin)['devices']
+          print(next(x['udid'] for k, v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone 16')))")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+      - name: Build and test
+        run: |
+          set -o pipefail
+          mkdir -p out
+          cd ios
+          TEST_RUNNER_SNAPSHOT_DIR="$GITHUB_WORKSPACE/out" xcodebuild test \
+            -project Haru.xcodeproj -scheme Haru -destination "id=$UDID" \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee ../out/xcodebuild.log | grep -E "error:|warning: .*Haru|Test Case|TEST|BUILD" | head -200
+      - name: App screenshot
+        if: always()
+        run: |
+          APP=$(find ios/build/Build/Products -name Haru.app -path '*iphonesimulator*' | head -1)
+          xcrun simctl install "$UDID" "$APP"
+          SIMCTL_CHILD_HARU_SKIP_PERMISSIONS=1 xcrun simctl launch "$UDID" io.github.saoka0n.adaygiven
+          sleep 20
+          xcrun simctl io "$UDID" screenshot out/app.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-out
+          path: out

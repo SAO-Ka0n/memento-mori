@@ -668,7 +668,11 @@ function setField(ek, f, v) { stamp(ek, f, v); save(); saveSync(); scheduleSync(
 let state = load();
 /* 기기 저장소(약 5MB)가 차면 쓰기가 실패한다. 글을 쓰는 동안 매번 띄우지 않게 한 번만 알린다. */
 let saveWarned = false;
+/* iOS 앱(ios/, WKWebView) 안에서만 있다. 저장할 때마다 위젯에 오늘의 단 한 가지와 이번 주 목표를 넘긴다.
+   브라우저·BOOX·Android에서는 undefined라서 아무 일도 하지 않는다. */
+const widgetBridge = window.webkit?.messageHandlers?.widget;
 const save = () => {
+  if (widgetBridge) setTimeout(pushWidget, 0);
   try { localStorage.setItem(KEY, JSON.stringify(state)); saveWarned = false; }
   catch (e) {
     if (!saveWarned) { saveWarned = true; alert(T.saveFull(e.name)); }
@@ -778,6 +782,14 @@ function mondayOf(d) {
   return m;
 }
 const weekKey = d => `w:${ymd(mondayOf(d))}`;
+/* 위젯이 날짜를 보고 지난 값은 버린다(ios/Shared/Board.swift). */
+function pushWidget() {
+  const today = logicalToday(), rec = state.days[ymd(today)] || {};
+  widgetBridge.postMessage(JSON.stringify({
+    date: ymd(today), week: ymd(mondayOf(today)), one: rec.one || "", oneDone: !!rec.oneDone,
+    goals: goalsOf(weekKey(today)).filter(g => g.text).map(g => ({ text: g.text, done: g.done })), lang,
+  }));
+}
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 /* ---------- 화면 ---------- */
@@ -1964,6 +1976,7 @@ window.addEventListener("resize", () => {
 applyLang();
 readNowHash();
 render();
+if (widgetBridge) pushWidget();
 window.addEventListener("hashchange", () => { if (readNowHash()) { ui.write = null; render(); } });
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(err => console.error("오프라인 준비에 실패했습니다", err));
 navigator.storage?.persist?.();

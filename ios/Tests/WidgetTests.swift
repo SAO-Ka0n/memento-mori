@@ -1,0 +1,64 @@
+import SwiftUI
+import XCTest
+@testable import Haru
+
+/* 위젯 화면을 크기별 PNG로 그린다(SNAPSHOT_DIR). 시뮬레이터 홈 화면에 위젯을 올리는 일은 명령으로 할 수 없어서 이렇게 확인한다. */
+@MainActor
+final class WidgetTests: XCTestCase {
+    let now = Date()
+
+    func testStaleValuesAreDropped() {
+        let yesterday = Day.logical(now).addingTimeInterval(-86400)
+        let lastWeek = Day.monday(Day.logical(now)).addingTimeInterval(-7 * 86400)
+        let old = Snapshot(date: Day.ymd(yesterday), week: Day.ymd(lastWeek), one: "어제 일", oneDone: true,
+                           goals: [Goal(text: "지난주 목표", done: false)])
+        let b = Board.make(old, now: now, weight: nil, agenda: [], calendarAllowed: true)
+        XCTAssertNil(b.one)
+        XCTAssertFalse(b.oneDone)
+        XCTAssertTrue(b.goals.isEmpty)
+    }
+
+    func testTodayValuesAreKept() {
+        let today = Day.logical(now)
+        let s = Snapshot(date: Day.ymd(today), week: Day.ymd(Day.monday(today)), one: "원고", oneDone: true,
+                         goals: [Goal(text: "a", done: false), Goal(text: "", done: false)])
+        let b = Board.make(s, now: now, weight: nil, agenda: [], calendarAllowed: true)
+        XCTAssertEqual(b.one, "원고")
+        XCTAssertTrue(b.oneDone)
+        XCTAssertEqual(b.goals.map(\.text), ["a"])
+    }
+
+    func testDayRulesMatchWebApp() {
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH:mm"
+        // 새벽 3시는 전날, 4시부터 그날 (index.html DAY_START_HOUR)
+        XCTAssertEqual(Day.ymd(Day.logical(f.date(from: "2026-12-11 03:59")!)), "2026-12-10")
+        XCTAssertEqual(Day.ymd(Day.logical(f.date(from: "2026-12-11 04:00")!)), "2026-12-11")
+        // 주는 월요일부터 (2026-12-13은 일요일)
+        XCTAssertEqual(Day.ymd(Day.monday(f.date(from: "2026-12-13 12:00")!)), "2026-12-07")
+        XCTAssertEqual(Day.ymd(Day.monday(f.date(from: "2026-12-14 12:00")!)), "2026-12-14")
+    }
+
+    func testRenderWidgets() throws {
+        let empty = Board(one: nil, goals: [], lang: "ko", weight: nil, agenda: [], calendarAllowed: false)
+        let boards: [(String, Board)] = [("ko", .sample("ko")), ("en", .sample("en")), ("ko-empty", empty)]
+        for (name, b) in boards {
+            try render(TodayMedium(b: b).padding(16).frame(width: 364, height: 170).background(Color.white), "medium-\(name)")
+            try render(lock(GoalsRect(b: b), width: 172, height: 76), "lock-rect-\(name)")
+            try render(lock(WeightCircle(b: b), width: 76, height: 76), "lock-circle-\(name)")
+        }
+    }
+
+    /* 잠금화면처럼: 어두운 배경 위 흰 글자 */
+    private func lock(_ v: some View, width: CGFloat, height: CGFloat) -> some View {
+        v.frame(width: width, height: height).foregroundStyle(.white).environment(\.colorScheme, .dark)
+            .padding(10).background(Color(white: 0.15))
+    }
+
+    private func render(_ v: some View, _ name: String) throws {
+        let r = ImageRenderer(content: v)
+        r.scale = 3
+        let png = try XCTUnwrap(r.uiImage?.pngData())
+        let dir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] ?? NSTemporaryDirectory()
+        try png.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
+    }
+}
