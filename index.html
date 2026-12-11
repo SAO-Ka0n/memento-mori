@@ -49,7 +49,6 @@ main{overflow:hidden;display:flex;flex-direction:column;min-height:0}
 /* 거대 숫자 */
 .mega{white-space:nowrap;font-weight:800;line-height:.86;letter-spacing:-.025em;padding-top:calc(var(--u)*2)}
 .mega span{display:inline-block}
-.mega-btn{display:block;width:100%}
 
 .gate{margin:auto 0}
 .gate+.go-wrap{margin-top:0}
@@ -216,7 +215,7 @@ nav button[aria-current="page"]{background:var(--ink);color:var(--paper);font-we
 .kv .v.birth input[data-bpart]{width:2.4em;text-align:center;min-height:calc(var(--u)*9);font-size:calc(var(--u)*3.8)}
 .kv .v.birth input#f-by{width:3.4em}
 .kv .v.birth span{font-size:var(--t-nav)}
-.kv .v input:not([type=date]){width:100%;min-height:calc(var(--u)*8.5);border-bottom:2px solid var(--ink);font-size:var(--t-body);font-weight:500}
+.kv .v input{width:100%;min-height:calc(var(--u)*8.5);border-bottom:2px solid var(--ink);font-size:var(--t-body);font-weight:500}
 .kv .v input::placeholder,.proj input::placeholder{color:var(--ink);opacity:1;font-weight:400;font-size:var(--t-nav)}
 .kv small{display:block;font-size:var(--t-nav)}
 .kv .v small.note{flex:1;min-width:0}
@@ -224,7 +223,7 @@ nav button[aria-current="page"]{background:var(--ink);color:var(--paper);font-we
 .kv .v.remind label{font-size:var(--t-nav);white-space:nowrap}
 .kv .v.remind input[type=time]{width:auto;min-height:calc(var(--u)*7);margin-left:calc(var(--u)*.6);border-bottom:2px solid var(--ink);font-size:var(--t-body);font-weight:500}
 .kv .v small.hint{flex-basis:100%;margin-top:calc(var(--u)*-1.2);line-height:1.3}
-.kv .v.login input:not([type=date]){width:calc(50% - var(--u))}
+.kv .v.login input{width:calc(50% - var(--u))}
 .kv .v.login small{flex:1}
 .act{min-height:calc(var(--u)*9.5);padding:0 calc(var(--u)*1.6);font-size:var(--t-body);text-align:center}
 .act:last-child{margin-right:calc(var(--u)*-1.6)}
@@ -241,10 +240,10 @@ body.poster #app{display:none}
 #poster canvas{flex:1;min-height:0;width:100%;margin:calc(var(--u)*4) 0 calc(var(--u)*3)}
 #poster .q{font-size:var(--t-body);line-height:1.5;border-top:1px solid var(--ink);padding-top:calc(var(--u)*2)}
 
-/* 체크인 후 빈 공간을 오늘의 문장으로 채운다 */
-.q-mid{padding-top:calc(var(--u)*4.5);max-width:44em}
-.q-mid{display:block;width:100%}
-.q-mid .qt{display:block;line-height:1.5}
+/* 체크인 후 빈 공간을 오늘의 문장으로 채운다. 문장은 남은 공간 한가운데에 크게. 넘치면 본문 크기로 줄인다(fitToday). */
+.q-mid{flex:1;display:flex;flex-direction:column;justify-content:center;width:100%;padding:calc(var(--u)*3) 0}
+.q-mid .qt{display:block;font-size:var(--t-lead);font-weight:700;line-height:1.3}
+.tight .q-mid .qt{font-size:inherit;font-weight:500;line-height:1.5}
 .tight .q-mid,.tight .duo{padding-top:calc(var(--u)*1.4)}
 .tight .sec{padding-bottom:calc(var(--u)*1.2)}
 .no-quote .q-mid{display:none}
@@ -431,7 +430,6 @@ const I18N = {
     phVoice: "한 줄. 음성 입력도 됩니다", phLine: "한 줄",
     thanks: "오늘도 살아 있어서 고마운 것", one: "오늘이 마지막이라면 할 단 한 가지",
     projectPh: p => `이달의 프로젝트: ${p}`, onePh: "미루면 가장 아쉬울 일",
-    nextUnit: "다음 단위로",
     lead: ["100세까지<br>남은 날", "남은 주말", "남은 여름", "남은 깨어 있는 시간"],
     stat: ["남은 날", "남은 주말", "남은 여름", "남은 깨어 있는 시간"],
     unitShort: ["날", "주말", "여름", "시간"],
@@ -465,7 +463,7 @@ const I18N = {
     mdAsk: (d, s) => `일기를 불러옵니다. 내용이 더해지는 날 ${d}일${s ? `, 이미 내용이 있어 건너뛰는 칸 ${s}개` : ""}. 계속할까요?`,
     mdNone: "불러올 일기가 없습니다. 옵시디언 .md, Apple 일기 내보내기 ZIP, Day One 내보내기 ZIP, 날짜가 이름에 들어간 .txt 파일을 고를 수 있습니다.", mdSame: "모두 이미 있는 내용입니다.",
     privacy: "개인정보 처리방침", deleteAccount: "계정 삭제",
-    sync: "동기화", syncNote: "기기끼리 같은 일기", login: "로그인", signup: "가입", email: "이메일", password: "비밀번호(8자 이상)",
+    sync: "동기화", syncNote: "기기끼리 같은 일기", login: "로그인", signup: "가입", loginOpen: "로그인·가입", email: "이메일", password: "비밀번호(8자 이상)",
     syncPaid: "동기화는 유료 기능입니다", syncErr: e => `동기화 안 됨: ${e}`, syncLast: t => `마지막 ${t}`, syncing: "동기화하는 중",
     syncNow: "지금 동기화", logout: "로그아웃",
     reLogin: "다시 로그인하세요", offline: "연결되지 않았습니다",
@@ -514,7 +512,6 @@ const I18N = {
     phVoice: "One line. Voice input works too", phLine: "One line",
     thanks: "Grateful to be alive today for", one: "If today were your last, the one thing",
     projectPh: p => `This month's project: ${p}`, onePh: "What you'd most regret putting off",
-    nextUnit: "Next unit",
     lead: ["days left<br>until 100", "weekends left", "summers left", "waking hours left"],
     stat: ["days left", "weekends left", "summers left", "waking hours left"],
     unitShort: ["Days", "Weekends", "Summers", "Hours"],
@@ -548,7 +545,7 @@ const I18N = {
     mdAsk: (d, s) => `Import diary: ${pl(d, "day")} get new content${s ? `, ${pl(s, "field")} already filled will be skipped` : ""}. Continue?`,
     mdNone: "Nothing to import. Pick Obsidian .md files, an Apple Journal or Day One export ZIP, or .txt files with the date in the name.", mdSame: "Everything is already here.",
     privacy: "Privacy policy", deleteAccount: "Delete account",
-    sync: "Sync", syncNote: "Across devices", login: "Log in", signup: "Sign up", email: "Email", password: "Password (8+ characters)",
+    sync: "Sync", syncNote: "Across devices", login: "Log in", signup: "Sign up", loginOpen: "Log in · Sign up", email: "Email", password: "Password (8+ characters)",
     syncPaid: "Sync is a paid feature", syncErr: e => `Sync failed: ${e}`, syncLast: t => `Last ${t}`, syncing: "Syncing",
     syncNow: "Sync now", logout: "Log out",
     reLogin: "Please log in again", offline: "Not connected",
@@ -969,7 +966,7 @@ function renderToday(today, key) {
          <input id="f-one" data-field="one" value="${esc(rec.one || "")}" placeholder="${projectOf(key) ? T.projectPh(esc(projectOf(key))) : T.onePh}" autocomplete="off" enterkeyhint="done"></div>${forRow(today, rec)}
        ${diaryRow(key, rec)}`;
 
-  view.innerHTML = `<button class="mega mega-btn" data-act="unit" aria-label="${T.nextUnit}"><span>${fmt(L.macro[u])}</span></button>
+  view.innerHTML = `<div class="mega"><span>${fmt(L.macro[u])}</span></div>
     <div class="duo">
       <p class="lead">${T.lead[u]}</p>
       <div class="side">
@@ -978,7 +975,7 @@ function renderToday(today, key) {
         <p>${T.yearPct(today.getFullYear(), L.micro.left, L.micro.pct.toFixed(1))}</p>
       </div>
     </div>
-    ${night ? "" : `<button class="q-mid" data-act="line" aria-label="${T.nextLine}"><span class="qt">${esc(q)}</span><span class="qw">${esc(who)}</span></button>`}
+    <button class="q-mid" data-act="line" aria-label="${T.nextLine}"><span class="qt">${esc(q)}</span><span class="qw">${esc(who)}</span></button>
     <section class="sec">
       <div class="sec-head"><h2>${night ? T.night : T.morning}<small>${T.streak(streak)}</small></h2>
         <div class="switch"><button data-rite="morning" aria-pressed="${!night}">${T.morning}</button><button data-rite="night" aria-pressed="${night}">${T.night}</button></div></div>
@@ -1348,7 +1345,6 @@ view.addEventListener("click", e => {
   switch (t.dataset.act) {
     case "alive": setField(`d:${key}`, "alive", true); break;
     case "unalive": setField(`d:${key}`, "alive", null); break;
-    case "unit": setField("s", "macroUnit", (state.settings.macroUnit + 1) % 4); break;
     case "line": ui.lineShift++; break;
     case "gdone": { const ek = t.dataset.goal, i = Number(t.dataset.slot); setField(ek, `x${i}`, !goalsOf(ek)[i - 1].done); break; }
     case "onefor": {
@@ -1415,7 +1411,7 @@ view.addEventListener("keydown", e => {
   if (e.target.id === "f-pass") { logIn("login"); return; }
   if (e.target.id === "f-title") { e.preventDefault(); document.getElementById("f-diary").focus(); return; }
   if (e.target.id === "f-now") { e.preventDefault(); addNow(); return; }
-  const inputs = [...view.querySelectorAll("input:not([type=date])")];
+  const inputs = [...view.querySelectorAll("input")];
   const next = inputs[inputs.indexOf(e.target) + 1];
   next ? next.focus() : e.target.blur();
 });
@@ -1866,7 +1862,7 @@ function syncRow() {
   if (!SUPA.url) return "";
   if (!auth) {
     const l = ui.login;
-    if (!l) return `<div class="kv"><span>${T.sync}</span><div class="v"><span>${T.syncNote}</span><button class="act" data-act="login-open">${T.login}</button></div></div>`;
+    if (!l) return `<div class="kv"><span>${T.sync}</span><div class="v"><span>${T.syncNote}</span><button class="act" data-act="login-open">${T.loginOpen}</button></div></div>`;
     return `<div class="kv"><span>${T.sync}</span><div class="v login">
       <input id="f-email" type="email" autocomplete="username" value="${esc(l.email)}" placeholder="${T.email}" enterkeyhint="next">
       <input id="f-pass" type="password" autocomplete="current-password" minlength="8" placeholder="${T.password}" enterkeyhint="go">
