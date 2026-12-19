@@ -87,6 +87,7 @@ test("일반 브라우저에서는 위젯 없이 기존 방식으로 저장한�
   await p.fill("#f-one", "웹에서 입력");
   await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   assert.deepEqual(await p.evaluate(() => window.messages), []);
+  await p.waitForFunction(() => JSON.parse(localStorage.getItem("memento.v1")).days["2026-12-13"].one === "웹에서 입력");
   assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("memento.v1")).days["2026-12-13"].one), "웹에서 입력");
 });
 
@@ -98,6 +99,7 @@ test("브리지 오류가 나도 로컬 저장과 동기화 대기 기록을 보
     window.webkit.messageHandlers.widget.postMessage = () => { throw new Error("unavailable"); };
   });
   await p.fill("#f-one", "전송 재개");
+  await p.waitForFunction(() => JSON.parse(localStorage.getItem("memento.sync"))?.dirty["d:2026-12-13"] === 1);
   assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("memento.v1")).days["2026-12-13"].one), "전송 재개");
   assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("memento.sync")).dirty["d:2026-12-13"]), 1);
   assert.equal(errors.length, 1);

@@ -40,6 +40,7 @@ test("홈 화면에 처음 저장한 뒤 서버가 꺼져 있어도 다시 열�
     localStorage.setItem("memento.v1", JSON.stringify({ v: 1, settings: { birth: "1992-05-14" }, days: { "2026-12-13": { alive: true } } }));
     await caches.open("haru-v1");
     await caches.open("haru-v2");
+    await caches.open("haru-v3");
     await caches.open("another-app");
     await (await fetch("/memento-mori/index.html")).text();
   });
@@ -51,6 +52,7 @@ test("홈 화면에 처음 저장한 뒤 서버가 꺼져 있어도 다시 열�
     const names = await p.evaluate(() => caches.keys());
     assert.ok(!names.includes("haru-v1"), names.join(", "));
     assert.ok(!names.includes("haru-v2"), names.join(", "));
+    assert.ok(!names.includes("haru-v3"), names.join(", "));
     assert.ok(names.includes("another-app"), names.join(", "));
   });
   await t.test("이전 HTML의 브라우저 캐시가 유효해도 새 앱 파일을 저장한다", async () => {
@@ -63,6 +65,10 @@ test("홈 화면에 처음 저장한 뒤 서버가 꺼져 있어도 다시 열�
   await t.test("홈 화면과 index.html에서 오프라인으로 고친 하루·주간 목표를 다시 읽어 전달한다", async () => {
     const page = await ctx.newPage();
     await page.goto(app);
+    assert.equal(await page.evaluate(async () => {
+      const faces = await document.fonts.load('500 16px "Pretendard Variable"', "기록");
+      return faces.length === 1 && faces[0].status === "loaded";
+    }), true, "오프라인에서 한글 글꼴을 열지 못했습니다");
     assert.equal(await page.inputValue("#f-one"), "첫 원고");
     await page.fill("#f-one", "마지막 원고");
     await page.click('#tabs [data-tab="goals"]');
@@ -71,6 +77,9 @@ test("홈 화면에 처음 저장한 뒤 서버가 꺼져 있어도 다시 열�
     const next = await ctx.newPage();
     await next.goto(app + "index.html");
     assert.equal(await next.inputValue("#f-one"), "마지막 원고");
+    await next.waitForFunction(() => window.snapshot?.goals[0]?.text === "목차 정리");
+    await next.waitForFunction(() => !Object.keys(localStorage).some(k => k.startsWith("memento.v1.writing.")));
+    assert.equal(await next.evaluate(() => JSON.parse(localStorage.getItem("memento.v1")).weeks["2026-12-07"].g1), "목차 정리");
     assert.deepEqual(await next.evaluate(() => window.snapshot), {
       date: "2026-12-13", week: "2026-12-07", one: "마지막 원고", oneDone: false,
       goals: [{ text: "목차 정리", done: false }], lang: "ko",
