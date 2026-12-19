@@ -28,8 +28,8 @@
 ## 지금 상태
 
 - 작업 시작 시 원격 main은 `6bbebee`. 라이브 HTML에 첫 실행과 저장 시 브리지가 있다. 수정은 `codex/widget-goals`에서 진행했다. 이 브랜치로 앱을 빌드해도 앱이 여는 웹 페이지는 공개 사이트다.
-- [첫 수정본의 CI](https://github.com/SAO-Ka0n/memento-mori/actions/runs/50532224823)에서 8개 시험을 통과했다. 웹에서 받은 값은 실제 WKWebView를 거쳐 Swift까지 확인했다. 이 실행은 서명이 없어 `App Group unavailable`이 기록됐다. 실기기 서명은 별도로 확인해야 한다.
-- 무료 Apple 계정(Personal Team)으로 서명 오류 없이 실기기 설치 완료. 7일마다 다시 설치해야 한다.
+- [수정본 d7a1409의 iOS 검사](https://github.com/SAO-Ka0n/memento-mori/actions/runs/50533463774)에서 10개 시험이 통과했다. 앱이 처음 뜰 때부터 시험용 권한 요청을 건너뛰도록 설정한 뒤 `app.png`에서 캘린더 권한 창이 사라진 것도 확인했다.
+- 이전 버전은 무료 Apple 계정(Personal Team)으로 실기기에 설치했다. 수정본의 실기기 설치와 검증은 남아 있다.
 
 ## 막힌 문제: 위젯에 목표가 안 나온다
 
@@ -39,6 +39,7 @@ Xcode로 설치한 앱에서 단 한 가지나 이번 주 목표를 적었지만
 
 - 수정 전 Edge와 WebKit에서 일반 입력은 전달됐다. 입력 이벤트가 끝나는 시점에는 마지막 변경이 타이머에 남았고, 앱 복귀 때는 메시지가 오지 않았다. 저장과 동시에 전송하고 복귀 때 다시 보내도록 고쳤다.
 - 네이티브는 입력 중 0.8초 동안 모은 위젯 갱신을 앱이 비활성 상태로 바뀔 때 바로 요청한다. App Group에 접근할 수 없으면 앱 전용 저장소로 대신 쓰지 않고 원인을 기록한다. 기존 그룹 이름과 저장 키는 유지했다.
+- 시뮬레이터에서 브랜치의 `index.html`을 WKWebView로 열고 보낸 ‘교정’과 ‘이번 주 원고’가 `bridge-lock.png`와 `bridge-home.png`에 표시됐다. 이 시험은 Swift가 받은 값을 바로 위젯 화면에 넘긴다. 서명 없는 CI에서는 `App Group unavailable`이 찍혔고, 공유 권한이 없을 때 앱 전용 저장소에 잘못 쓰지 않는 경로를 확인했다. 실기기에서 두 프로세스가 같은 값을 읽는지는 아직 모른다.
 - 기기의 달력 설정에 따라 연도가 달라져도 웹의 날짜와 비교할 수 있도록 위젯의 날짜 키에는 현지 시각과 서기 연도를 쓴다.
 - 웹 회귀 검사 명령은 저장소 루트에서 `node tests/widget-bridge.mjs`와 `node tests/widget-bridge.mjs --webkit`이다. 각각 playwright-core와 Edge 또는 Playwright WebKit이 필요하다. 두 엔진에서 각각 5개를 통과했고 `tests/layout.mjs`의 23가지 화면 크기에서 넘침은 0건이었다.
 
@@ -47,11 +48,7 @@ Xcode로 설치한 앱에서 단 한 가지나 이번 주 목표를 적었지만
 1. **기존 빌드를 덮기 전에** Mac 저장소 루트에서 `git fetch origin` → `git switch codex/widget-goals` → `python3 ios/check-widget-signing.py`로 앱과 위젯의 실제 서명을 확인한다. [검사 결과 읽는 법](README.md#위젯에서-목표만-비어-있을-때)을 참고한다.
 2. 수정한 네이티브 앱은 이 브랜치에서 `cd ios && xcodegen generate` 후 두 타깃의 팀과 App Groups를 확인하고 다시 설치한다. 앱을 지우거나 기존 번들 ID를 바꾸지 않는다.
 3. 오늘과 이번 주에 각각 다른 문구를 적어 홈·잠금 위젯에서 입력, 수정, 삭제를 확인한다. 여전히 빈칸이면 앱과 위젯 콘솔에서 `Haru widget`을 검색한다. 실제 원인은 이 확인 전까지 미확정이다.
-
-## 아직 확인 안 한 것
-
-- 잠금 중 체중 갱신과 일정 표시가 각각 정상인지
-- CI 첫 실행에서 앱 스크린샷에 캘린더 권한 창이 남았다. 시험이 처음 띄우는 앱에도 `HARU_SKIP_PERMISSIONS`를 지정했다. 실제 설치는 이 설정에 영향을 받지 않는다.
+4. 잠금 중 체중 갱신과 일정 표시도 각각 확인한다. 시험 전용 `HARU_SKIP_PERMISSIONS` 설정은 일반 설치에 적용되지 않는다.
 
 ## 하지 말 것
 

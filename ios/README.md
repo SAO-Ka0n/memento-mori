@@ -49,6 +49,8 @@ Safari 홈 화면 앱 → 설정 → 백업 → 내보내기 → 파일에 저�
 
 ### 위젯에서 목표만 비어 있을 때
 
+목표 수정본을 처음 받을 때는 Mac 저장소 루트에서 `git fetch origin` 후 `git switch codex/widget-goals`를 실행한다. 이 브랜치에서 빌드한 앱도 공개 사이트를 연다. 웹 수정이 배포되기 전에는 기존 사이트의 저장 동작과 새 네이티브 앱 조합으로 실행된다.
+
 1. Mac에서 저장소 루트로 이동해 `python3 ios/check-widget-signing.py`를 실행한다. 기존 설치본을 진단할 때는 다시 빌드하기 전에 실행한다. 최근 실기기용 빌드의 두 서명에 같은 팀과 앱이 쓰는 공유 그룹이 있는지 확인한다. 다른 빌드를 검사하려면 명령 뒤에 `Haru.app`을 끌어다 놓는다.
 2. 실패하면 **Haru**와 **HaruWidgets** 양쪽의 Signing & Capabilities → App Groups에서 같은 그룹을 체크한다. 두 타깃의 Team도 같아야 한다. 원래 앱을 지우지 말고 Xcode에서 덮어 설치한 뒤 검사를 반복한다.
 3. Xcode로 설치한 앱에서 오늘의 단 한 가지와 이번 주 목표에 서로 다른 문구를 적고 홈 화면과 잠금화면에서 확인한다. 올해·이달 목표는 대상에 포함되지 않는다. 앱에 돌아와 글을 지우고 위젯에서도 사라지는지 본다.
@@ -67,4 +69,4 @@ Safari 홈 화면 앱 → 설정 → 백업 → 내보내기 → 파일에 저�
 
 ## CI
 
-`.github/workflows/ios.yml`이 `ios/`가 바뀔 때마다 macOS 서버에서 빌드·시험하고, 위젯을 크기별로 그린 PNG와 앱 화면을 `ios-out` 아티팩트로 올린다. 서명은 하지 않는다.
+`.github/workflows/ios.yml`이 `ios/`가 바뀔 때마다 macOS 서버에서 빌드·시험하고 결과를 `ios-out`에 올린다. `bridge-lock.png`와 `bridge-home.png`는 WKWebView에서 받은 테스트 목표로 그린다. 나머지 위젯 PNG는 예시와 빈 상태다. CI 빌드는 서명하지 않으므로 실제 공유 권한은 위의 Mac 검사로 따로 확인한다.
