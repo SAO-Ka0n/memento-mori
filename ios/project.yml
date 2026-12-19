@@ -66,6 +66,9 @@ targets:
       - Tests
       - path: ../index.html
         buildPhase: resources
+      - path: ../fonts
+        type: folder
+        buildPhase: resources
     dependencies:
       - target: Haru
     settings:

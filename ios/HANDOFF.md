@@ -55,6 +55,7 @@ Xcode로 설치한 앱에서 단 한 가지나 이번 주 목표를 적었지만
 - [알림 명세](../docs/specs/iphone-reminders.md)와 [설정 방법](README.md#아침밤질문-알림-켜기)을 참고한다. `index.html`은 알림을 지원하는 앱에서만 기기 설정을 표시한다. 일반 웹은 기존 캘린더 파일을 사용한다.
 - `ReminderPlan`이 매일 아침·밤과 요일별 질문을 만들고, `ReminderScheduler`가 기기에 예약한다. `ReminderRouter`는 알림을 눌렀을 때 앱 페이지가 준비될 때까지 기다린다. 목표 공유 권한과 알림 권한은 별개다.
 - `node tests/reminders.mjs`와 `node tests/reminders.mjs --webkit`은 기기 응답을 대신해 설정과 화면 이동을 검사한다. iOS 시험은 실제 웹 페이지와 알림 요청을 사용하고 시스템의 권한·예약 응답만 대신한다. CI의 `app.png`는 공개 사이트를 열므로 브랜치 화면과 다를 수 있다.
+- CI의 `ios-out`에서 `reminder-off.png`와 `reminder-on.png`는 이 브랜치의 알림 설정 화면이다. `reminder-morning.png`, `reminder-question.png`, `reminder-night.png`는 각각의 알림 경로로 연 기록 화면이다. 시뮬레이터의 WKWebView에서 열어 캡처하며, 잠금화면 알림 도착은 별도로 확인한다.
 
 ### 다음 확인은 설치에 사용한 Mac과 iPhone에서
 

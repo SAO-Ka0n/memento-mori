@@ -140,22 +140,35 @@ final class ReminderSchedulerTests: XCTestCase {
             throw CocoaError(.coderValueNotFound)
         }
 
+        func capture(_ name: String) async throws {
+            guard let dir = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { return }
+            try await waitFor("document.fonts.status === 'loaded'")
+            let image = try await web.takeSnapshot(configuration: nil)
+            let png = try XCTUnwrap(image.pngData())
+            try png.write(to: URL(fileURLWithPath: dir).appendingPathComponent("reminder-\(name).png"))
+        }
+
         try await waitFor("!!document.querySelector('#f-diary')")
+        try await capture("night")
         _ = try await web.evaluateJavaScript("document.querySelector('[data-tab=settings]').click()")
         try await waitFor("!!document.querySelector('[data-act=reminder-apply]')")
         XCTAssertEqual(center.prompts, 0)
+        try await capture("off")
         _ = try await web.evaluateJavaScript("document.querySelector('[data-act=reminder-apply]').click()")
         try await waitFor("!!document.querySelector('[data-act=reminder-disable]')")
         XCTAssertEqual(center.prompts, 1)
         XCTAssertEqual(center.requests.count, 30)
+        try await capture("on")
         let question = try XCTUnwrap(center.requests["haru.reminder.q.1.2"])
         let route = try XCTUnwrap(question.content.userInfo["route"] as? String)
         router.open(route)
         try await waitFor("!!document.querySelector('#f-now')")
         let shown = try await web.evaluateJavaScript("document.querySelector('.now-q').textContent")
         XCTAssertEqual(shown as? String, question.content.body)
+        try await capture("question")
         router.open("morning")
         try await waitFor("!!document.querySelector('#f-one')")
+        try await capture("morning")
     }
 
     func testBridgeChecksPageAndFrame() throws {

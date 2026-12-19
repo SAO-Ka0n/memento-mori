@@ -114,6 +114,25 @@ for (const lang of ["ko", "en"]) test(`${lang} 권한 거절 후 설정에서 �
   assert.equal(device.plan.lang, lang);
 });
 
+test("영어 설정에서 알림 오류와 가입 양식을 함께 보여도 화면이 잘리지 않는다", async t => {
+  const { p, device } = await openApp(t, { lang: "en" });
+  await p.setViewportSize({ width: 632, height: 840 });
+  await p.evaluate(() => document.fonts.ready);
+  await settings(p);
+  await p.click(action("apply"));
+  await p.locator(action("disable")).waitFor();
+  await p.selectOption("#f-rn", "2");
+  device.status = "failed";
+  await p.click(action("apply"));
+  await status(p, /could not/);
+  await p.click('[data-act="login-open"]');
+  await p.locator("#f-email").waitFor();
+  const overflow = await p.locator("main").evaluate(el => [
+    el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight, el.scrollLeft,
+  ]);
+  assert.deepEqual(overflow, [0, 0, 0]);
+});
+
 test("일반 웹은 캘린더 파일을 내려받는다", async t => {
   const { p } = await openApp(t, { native: false });
   await settings(p);
