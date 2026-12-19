@@ -42,10 +42,37 @@
 
 아직 모르는 것: 같은 위젯에서 일정·체중은 나오는지. 이게 나오고 목표만 비어 있으면 1번이다.
 
-## 아직 확인 안 한 것
+## 다른 문제
 
-- 실기기에서 건강(체중)과 캘린더가 위젯에 나오는지
-- CI 앱 스크린샷에 캘린더 권한 창이 남는 문제(`HARU_SKIP_PERMISSIONS`가 앱까지 안 가는 듯). 겉모습만의 문제다. `xcrun simctl privacy grant calendar`로 고칠 수 있을 것이다.
+확인된 것:
+- 무료 계정이라 7일마다 앱이 만료된다.
+- CI 앱 스크린샷에 캘린더 권한 창이 남는다(`HARU_SKIP_PERMISSIONS`가 앱까지 안 가는 듯). 겉모습만의 문제다.
+- 웹: 동기화 후속(가입, pro 표시, 두 기기 확인)과 디자인 감사 2번(가입 전 유료 동기화 안내)이 남아 있다. 사용자가 동기화는 미뤄 두었다.
+
+추정(확인 안 함):
+- 건강 데이터는 아이폰이 잠겨 있으면 읽히지 않는다. 잠금 중에는 저장해 둔 마지막 체중을 보여 주므로 늦게 바뀔 수 있다.
+- 위젯은 아이폰 앱에서 저장할 때만 갱신된다. 다른 기기에서 동기화로 바뀐 목표는 앱을 열어야 위젯에 나온다.
+- WKWebView는 App-Bound Domains 없이는 서비스 워커를 쓰지 않는 것으로 안다. 그러면 앱 안에서 오프라인으로 열 수 없다.
+- 위젯 확장이 앱의 캘린더 권한을 같이 쓰는지 실기기에서 확인해야 한다.
+
+## 패치 순서
+
+| 순서 | 패치 | 하는 곳 | 크기 |
+|---|---|---|---|
+| 1 | App Group을 확인하고 고쳐서 위젯에 목표가 나오게 하기 | Mac(Xcode 체크, 필요하면 ID 변경) | 작음 |
+| 2 | 실기기에서 일정·체중·잠금 상태 확인 | 아이폰 | 확인만 |
+| 3 | 앱이 앞으로 올 때 웹이 `pushWidget()`을 다시 부르게 하기(`visibilitychange`) | `index.html` | 작음 |
+| 4 | 앱 안 오프라인 확인. 안 되면 App-Bound Domains를 켜거나 다른 방법 | `ios/` + 재설치 | 중간 |
+| 5 | CI 스크린샷 권한 창 없애기(`xcrun simctl privacy booted grant calendar io.github.saoka0n.adaygiven`) | `.github/workflows/ios.yml` | 작음 |
+| 6 | 동기화 마무리 | 웹 + 사용자 | 중간 |
+| 7 | 디자인 감사 2번: 가입 전 유료 동기화 안내 | `index.html` | 작음 |
+| 8 | 7일 만료가 번거로우면 유료 계정($99/년) 여부 결정 | 사용자 결정 | - |
+
+## 확인 방법
+
+- 웹: 저장소에서 `python -m http.server 8777`을 띄우고 `node tests/layout.mjs`(23가지 화면 크기에서 넘침 0이어야 함, playwright-core + Edge). 문구를 바꿨으면 `python tests/font-coverage.py`(실패하면 `python tools/subset-font.py`).
+- iOS: `ios/` 또는 워크플로를 고쳐 push하면 CI가 빌드·시험하고 `ios-out` artifact에 위젯 PNG와 `app.png`를 올린다(`gh run download`).
+- 실기기에서 위젯을 붙이고 보는 일은 자동으로 못 한다. 사용자에게 무엇이 보이는지 물어본다.
 
 ## 하지 말 것
 
