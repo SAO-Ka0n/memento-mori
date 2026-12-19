@@ -6,16 +6,17 @@ import WebKit
 import WidgetKit
 
 /* 오늘 받은 하루 iOS 껍데기. Android TWA처럼 실제 사이트를 띄운다. 웹을 고치면 앱을 다시 빌드하지 않아도 된다.
-   네이티브가 하는 일은 셋뿐이다: 웹이 넘긴 목표를 App Group에 저장, 체중·캘린더 권한 받기, 위젯 다시 그리기. */
+   네이티브에서 목표를 공유하고 건강·캘린더 권한, 위젯 갱신, 기기 알림을 처리한다. */
 let siteURL = URL(string: "https://sao-ka0n.github.io/memento-mori/")!
 
 @main
 struct HaruApp: App {
+    @UIApplicationDelegateAdaptor(ReminderDelegate.self) private var appDelegate
     @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
         WindowGroup {
-            WebView()
+            WebView(router: appDelegate.router)
                 .ignoresSafeArea()
                 .background(Color.white)
                 .task { await Permissions.askOnce() }
@@ -74,12 +75,15 @@ final class WidgetReload {
 }
 
 struct WebView: UIViewRepresentable {
+    let router: ReminderRouter
     @Environment(\.scenePhase) private var phase
-    func makeCoordinator() -> Coordinator { Coordinator() }
+    func makeCoordinator() -> Coordinator { Coordinator(router: router) }
 
-    static func configuration(for coordinator: Coordinator) -> WKWebViewConfiguration {
+    static func configuration(for coordinator: Coordinator, reminders: ReminderBridge? = nil) -> WKWebViewConfiguration {
         let config = WKWebViewConfiguration()
         config.userContentController.add(coordinator, name: "widget")
+        let bridge = reminders ?? ReminderBridge(scheduler: ReminderScheduler(center: DeviceReminderCenter(), defaults: .standard))
+        config.userContentController.addScriptMessageHandler(bridge, contentWorld: .page, name: "reminders")
         return config
     }
 
@@ -102,12 +106,18 @@ struct WebView: UIViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, WKScriptMessageHandler, WKUIDelegate, WKNavigationDelegate, WKDownloadDelegate {
         let reload = WidgetReload()
+        private let router: ReminderRouter?
         private let saveSnapshot: (Snapshot) -> Bool
         private var files: [ObjectIdentifier: URL] = [:]
         private weak var web: WKWebView?
 
-        init(saveSnapshot: @escaping (Snapshot) -> Bool = { Store.save($0, "snapshot") }) {
+        init(router: ReminderRouter? = nil, saveSnapshot: @escaping (Snapshot) -> Bool = { Store.save($0, "snapshot") }) {
+            self.router = router
             self.saveSnapshot = saveSnapshot
+        }
+
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            router?.didFinish(webView)
         }
 
         func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {

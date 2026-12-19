@@ -225,6 +225,8 @@ nav button[aria-current="page"]{background:var(--ink);color:var(--paper);font-we
 .kv .v small.hint{flex-basis:100%;margin-top:calc(var(--u)*-1.2);line-height:1.3}
 .kv .v.login input{width:calc(50% - var(--u))}
 .kv .v.login small{flex:1}
+#phone-reminders small.note{flex-basis:9em}
+#phone-reminders>span{margin-left:auto}
 .act{min-height:calc(var(--u)*9.5);padding:0 calc(var(--u)*1.6);font-size:var(--t-body);text-align:center}
 .act:last-child{margin-right:calc(var(--u)*-1.6)}
 .set .act:last-child{margin-right:0;padding-right:0}
@@ -418,8 +420,15 @@ const I18N = {
     monthDay: d => `${d.getMonth() + 1}월 ${d.getDate()}일`,
     month: m => `${m}월`,
     nthDay: n => `${fmt(n)}번째 날`,
-    noBirth: "생년월일을 넣으면<br>남은 날을 셉니다.", doneJson: "백업 파일을 받았습니다", doneMd: ".md 묶음을 받았습니다", doneIcs: "캘린더 파일을 받았습니다. 열어서 캘린더에 넣으세요", doneIn: n => `${n}일을 불러왔습니다`, remind: "알림", remindAm: "아침", remindPm: "밤", remindAdd: "파일 받기", remindAmTitle: "오늘 받은 하루 · 아침 체크인", remindPmTitle: "오늘 받은 하루 · 밤 일기",
+    noBirth: "생년월일을 넣으면<br>남은 날을 셉니다.", doneJson: "백업 파일을 받았습니다", doneMd: ".md 묶음을 받았습니다", doneIcs: "캘린더 파일을 받았습니다. 열어서 캘린더에 넣으세요", doneIn: n => `${n}일을 불러왔습니다`, remind: "알림 시각", remindAm: "아침", remindPm: "밤", remindAdd: "캘린더 파일 받기", remindAmTitle: "오늘 받은 하루 · 아침 체크인", remindPmTitle: "오늘 받은 하루 · 밤 일기",
     pingRow: "질문 알림", pingPer: "하루", pingTimes: "번", pingNote: "무작위 시각 · 30일치",
+    phoneReminders: "아이폰 알림", phoneRandom: "아침과 밤 사이 무작위", reminderEnable: "알림 켜기", reminderDisable: "끄기",
+    reminderSave: "저장", reminderSettings: "설정 열기", reminderRetry: "다시 확인",
+    reminderMorning: "오늘의 단 한 가지를 정해 보세요.", reminderNight: "오늘 하루를 일기에 남겨 보세요.",
+    reminderState: { loading: "확인 중", busy: "처리 중", off: "캘린더에 추가했다면 두 번 울릴 수 있습니다",
+      on: "매일 알림 예약됨", changed: "변경 사항을 저장하세요", quiet: "소리·잠금화면 설정을 확인하세요",
+      denied: "아이폰 설정에서 알림을 허용하세요", invalid: "시간 간격을 늘리거나 질문 수를 줄이세요",
+      incomplete: "일부 알림이 빠졌습니다. 다시 저장하세요", failed: "알림을 설정하지 못했습니다" },
     nowLabel: "지금", nowPh: "지금 하고 있는 것, 한 줄", nowAdd: "적기", nowNone: "아직 적은 줄이 없습니다", nowEmpty: "지금 뭐 하고 있나, 한 줄 적기",
     nowQs: ["지금 뭘 피하려고 이걸 하고 있나?", "지난 2시간을 누가 찍었다면, 내가 원하는 삶이 뭐라고 볼까?", "지금 '이대로 가면' 쪽인가, '바라는 삶' 쪽인가?", "지금 뭐 하고 있나? 왜?", "오늘 아직 안 한 단 한 가지는?", "이 순간을 다시 살고 싶은가?"], birthPart: ["년", "월", "일"], birthSep: ["년", "월", "일"], addBirth: "생년월일 넣기",
     weekGoal: "이번 주 목표", pickWeekGoal: "이번 주 목표 고르기", none: "고르지 않음",
@@ -500,8 +509,15 @@ const I18N = {
     monthDay: d => enDate(d, { month: "long", day: "numeric" }),
     month: m => enDate(new Date(2000, m - 1, 1), { month: "short" }),
     nthDay: n => `Day ${fmt(n)}`,
-    noBirth: "Enter your birth date<br>to count the days left.", doneJson: "Backup saved", doneMd: ".md files saved", doneIcs: "Calendar file saved. Open it to add to your calendar", doneIn: n => `Imported ${pl(n, "day")}`, remind: "Reminders", remindAm: "Morning", remindPm: "Night", remindAdd: "Get file", remindAmTitle: "A Day Given · Morning check-in", remindPmTitle: "A Day Given · Night diary",
+    noBirth: "Enter your birth date<br>to count the days left.", doneJson: "Backup saved", doneMd: ".md files saved", doneIcs: "Calendar file saved. Open it to add to your calendar", doneIn: n => `Imported ${pl(n, "day")}`, remind: "Reminder times", remindAm: "Morning", remindPm: "Night", remindAdd: "Get calendar file", remindAmTitle: "A Day Given · Morning check-in", remindPmTitle: "A Day Given · Night diary",
     pingRow: "Question pings", pingPer: "", pingTimes: "a day", pingNote: "Random times · 30 days",
+    phoneReminders: "iPhone alerts", phoneRandom: "Random times in between", reminderEnable: "Turn on", reminderDisable: "Turn off",
+    reminderSave: "Save", reminderSettings: "Settings", reminderRetry: "Check again",
+    reminderMorning: "Choose your one thing for today.", reminderNight: "Write about your day.",
+    reminderState: { loading: "Checking", busy: "Updating", off: "Calendar reminders may alert you twice",
+      on: "Daily alerts scheduled", changed: "Save your changes", quiet: "Check sound and Lock Screen settings",
+      denied: "Allow notifications in Settings", invalid: "Space the times further apart or choose fewer questions",
+      incomplete: "Some alerts are missing. Save again", failed: "Could not set reminders" },
     nowLabel: "Now", nowPh: "What you're doing, one line", nowAdd: "Add", nowNone: "Nothing written yet", nowEmpty: "What are you doing now? One line",
     nowQs: ["What am I avoiding by doing this right now?", "If someone filmed the last two hours, what would they say I want?", "Right now, am I heading toward 'If nothing changes' or 'The life I want'?", "What am I doing right now, and why?", "What's the one thing I haven't done yet today?", "Would I want to live this moment again?"], birthPart: ["Year", "Month", "Day"], birthSep: ["/", "/", ""], addBirth: "Add birth date",
     weekGoal: "Week goal", pickWeekGoal: "Choose this week's goal", none: "None",
@@ -926,11 +942,15 @@ function addNow() {
   render();
 }
 const nowRow = (k, v) => `<button class="g-for w-now" data-now-day="${k}"><small>${T.nowLabel}</small><b>${nowLines(v).length ? esc(nowLines(v).slice(-1)[0]) : T.nowEmpty}</b><i>→</i></button>`;
-/* 앱 주소 끝의 #now=질문번호. 알림 링크가 이 주소로 앱을 연다. */
-function readNowHash() {
+function readReminderHash() {
   const m = location.hash.match(/^#now(?:=(\d+))?$/);
-  if (!m) return false;
-  ui.now = { q: Number(m[1] || 0) };
+  if (!m && location.hash !== "#morning" && location.hash !== "#night") return false;
+  document.body.classList.remove("poster");
+  ui.day = ui.write = null;
+  ui.now = m ? { q: Number(m[1] || 0) } : null;
+  ui.rite = location.hash === "#morning" ? "morning" : null;
+  ui.tab = location.hash === "#night" ? "archive" : "today";
+  if (ui.tab === "archive") ui.arch = "write";
   history.replaceState(null, "", location.pathname + location.search);
   return true;
 }
@@ -1296,7 +1316,8 @@ function renderSettings(today, key) {
       <button class="act" data-act="unalive" ${alive ? "" : "disabled"}>${T.uncheck}</button></div></div>
     <div class="kv"><span>${T.remind}</span><div class="v remind"><span><label>${T.remindAm} <input type="time" id="f-ram" value="${ui.remind.am}"></label> <label>${T.remindPm} <input type="time" id="f-rpm" value="${ui.remind.pm}"></label></span>
       <button class="act" data-act="remind-ics">${T.remindAdd}</button></div></div>
-    <div class="kv"><span>${T.pingRow}</span><div class="v remind"><label>${T.pingPer} <select id="f-rn">${[0, 2, 3, 4, 5, 6, 8].map(n => `<option value="${n}" ${n === ui.remind.n ? "selected" : ""}>${n}</option>`).join("")}</select> ${T.pingTimes}</label><small class="note">${T.pingNote}</small></div></div>
+    <div class="kv"><span>${T.pingRow}</span><div class="v remind"><label>${T.pingPer} <select id="f-rn">${[0, 2, 3, 4, 5, 6, 8].map(n => `<option value="${n}" ${n === ui.remind.n ? "selected" : ""}>${n}</option>`).join("")}</select> ${T.pingTimes}</label><small class="note">${reminderBridge ? T.phoneRandom : T.pingNote}</small></div></div>
+    ${reminderBridge ? `<div class="kv"><span>${T.phoneReminders}</span><div id="phone-reminders" class="v">${reminderControls()}</div></div>` : ""}
     ${syncRow()}
     <div class="kv"><span>${T.backup}</span><div class="v"><span>${T.daysCount(Object.keys(state.days).length)}</span>
       <span><button class="act" data-act="export">${T.export}</button> <button class="act" data-act="import">${T.import}</button></span></div></div>
@@ -1325,7 +1346,7 @@ function renderPoster() {
 /* ---------- 입력 ---------- */
 document.getElementById("tabs").addEventListener("click", e => {
   const b = e.target.closest("button[data-tab]");
-  if (b) { ui.tab = b.dataset.tab; ui.page = 0; ui.day = null; ui.write = null; if (ui.tab === "archive") ui.arch = "write"; render(); }
+  if (b) { ui.tab = b.dataset.tab; ui.page = 0; ui.day = null; ui.write = null; ui.now = null; if (ui.tab === "archive") ui.arch = "write"; render(); }
 });
 document.getElementById("poster").addEventListener("click", () => { document.body.classList.remove("poster"); render(); });
 
@@ -1376,6 +1397,10 @@ view.addEventListener("click", e => {
     case "export": exportJson(); return;
     case "export-md": exportMarkdown(); return;
     case "remind-ics": remindIcs(); return;
+    case "reminder-apply": deviceReminder("apply"); return;
+    case "reminder-disable": deviceReminder("disable"); return;
+    case "reminder-settings": deviceReminder("settings"); return;
+    case "reminder-status": deviceReminder("status"); return;
     case "now-add": addNow(); return;
     case "import-md": document.getElementById("importMd").click(); return;
     case "import": document.getElementById("importFile").click(); return;
@@ -1390,6 +1415,7 @@ view.addEventListener("click", e => {
 
 view.addEventListener("input", e => {
   const t = e.target;
+  if (t.closest(".remind")) { readReminderFields(); return; }
   const v = t.value.trim();
   if (t.dataset.bpart) {
     t.value = t.value.replace(/\D/g, "");
@@ -1414,8 +1440,11 @@ view.addEventListener("input", e => {
   setField(ek, f, v);
 });
 view.addEventListener("change", e => {
-  if (e.target.id === "f-rn") { ui.remind.n = Number(e.target.value); return; }
-  if (e.target.id === "f-ram" || e.target.id === "f-rpm") { if (/^\d{2}:\d{2}/.test(e.target.value)) ui.remind[e.target.id === "f-ram" ? "am" : "pm"] = e.target.value.slice(0, 5); return; }
+  if (["f-rn", "f-ram", "f-rpm"].includes(e.target.id)) {
+    readReminderFields();
+    if (!e.target.value) e.target.value = ui.remind[e.target.id === "f-ram" ? "am" : "pm"];
+    return;
+  }
   if (e.target.dataset.bpart && readBirth()) setField("s", "birth", readBirth());
   if (e.target.dataset.bpart && readBirth()) setTimeout(() => { const id = document.activeElement?.id; render(); if (id) document.getElementById(id)?.focus(); }, 0);
   if (e.target.dataset.goal) setTimeout(() => { const id = document.activeElement?.id; render(); if (id) document.getElementById(id)?.focus(); }, 0);
@@ -1450,9 +1479,81 @@ function mergeDays(base, incoming) {
   return { changes, added, merged };
 }
 
-/* 알림은 휴대폰 캘린더에 맡긴다. 웹앱은 정해진 시간에 스스로 알림을 띄울 수 없어서,
-   매일 반복하는 일정 두 개(.ics)를 만들어 캘린더 앱이 울리게 한다. 시간은 기기 현지 시각(floating). */
+const reminderBridge = window.webkit?.messageHandlers?.reminders;
+const phoneReminder = { status: "loading", enabled: false, busy: false, edited: false, plan: null };
+
+function reminderControls() {
+  const { status, enabled, busy, edited, plan } = phoneReminder;
+  const changed = edited || (plan && plan.lang !== lang);
+  const state = busy ? "busy" : status === "on" && changed ? "changed" : status;
+  const button = (act, label) => `<button class="act" data-act="reminder-${act}" aria-describedby="reminder-status">${label}</button>`;
+  const actions = [];
+  if (!busy && status !== "loading") {
+    if (status === "denied" || status === "quiet") actions.push(button("settings", T.reminderSettings));
+    if (status === "failed") actions.push(button("status", T.reminderRetry));
+    else if (status !== "denied" && (!enabled || changed || status === "incomplete"))
+      actions.push(button("apply", enabled ? T.reminderSave : T.reminderEnable));
+    if (enabled) actions.push(button("disable", T.reminderDisable));
+  }
+  return `<small class="note" id="reminder-status" role="status">${T.reminderState[state]}</small><span>${actions.join(" ")}</span>`;
+}
+
+function readReminderFields() {
+  const am = document.getElementById("f-ram").value.slice(0, 5) || ui.remind.am;
+  const pm = document.getElementById("f-rpm").value.slice(0, 5) || ui.remind.pm;
+  const n = Number(document.getElementById("f-rn").value);
+  if (am === ui.remind.am && pm === ui.remind.pm && n === ui.remind.n) return;
+  ui.remind = { am, pm, n };
+  if (reminderBridge && !phoneReminder.edited) {
+    phoneReminder.edited = true;
+    updateReminderControls();
+  }
+}
+
+function updateReminderControls(restore = false) {
+  const row = document.getElementById("phone-reminders");
+  if (!row) return;
+  row.innerHTML = reminderControls();
+  for (const key of ["am", "pm", "n"]) {
+    const input = document.getElementById("f-r" + key);
+    input.disabled = phoneReminder.busy;
+    if (restore && input.value !== String(ui.remind[key])) input.value = ui.remind[key];
+  }
+  fitView();
+}
+
+async function deviceReminder(action) {
+  if (!reminderBridge || phoneReminder.busy) return;
+  const request = { action };
+  if (action === "apply") {
+    readReminderFields();
+    request.plan = { ...ui.remind, lang, morning: T.reminderMorning, night: T.reminderNight, questions: T.nowQs };
+  }
+  phoneReminder.busy = true;
+  if (action !== "status") updateReminderControls();
+  try {
+    const result = await reminderBridge.postMessage(JSON.stringify(request));
+    if (!result || !Object.hasOwn(T.reminderState, result.status)) throw new Error("Invalid reminder response");
+    phoneReminder.status = result.status;
+    if (typeof result.enabled === "boolean") phoneReminder.enabled = result.enabled;
+    if (action === "apply" && ["on", "quiet"].includes(result.status)) phoneReminder.edited = false;
+    if (result.plan) {
+      const { am, pm, n } = result.plan;
+      phoneReminder.plan = result.plan;
+      if (!phoneReminder.edited) ui.remind = { am, pm, n };
+    }
+  } catch (error) {
+    phoneReminder.status = "failed";
+    console.error("Reminder request failed", error.name);
+  } finally {
+    phoneReminder.busy = false;
+    updateReminderControls(!phoneReminder.edited && !!phoneReminder.plan);
+  }
+}
+
+/* 캘린더 파일의 시간은 기기 현지 시각(floating)이다. */
 function remindIcs() {
+  readReminderFields();
   const esc = t => t.replace(/[\\;,]/g, m => "\\" + m);
   const day = ymd(logicalToday()).replace(/-/g, ""), stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, "");
   const ev = (id, hm, title) => ["BEGIN:VEVENT", `UID:haru-${id}@sao-ka0n.github.io`, `DTSTAMP:${stamp}`,
@@ -1969,6 +2070,7 @@ function printWeek(offset) {
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) return;
   pushWidget();
+  deviceReminder("status");
   if (!document.body.classList.contains("poster")) render();
   syncNow();
 });
@@ -1978,10 +2080,11 @@ window.addEventListener("resize", () => {
   if (document.body.classList.contains("poster")) renderPoster(); else render();
 });
 applyLang();
-readNowHash();
+readReminderHash();
 render();
 pushWidget();
-window.addEventListener("hashchange", () => { if (readNowHash()) { ui.write = null; render(); } });
+deviceReminder("status");
+window.addEventListener("hashchange", () => { if (readReminderHash()) render(); });
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(err => console.error("오프라인 준비에 실패했습니다", err));
 navigator.storage?.persist?.();
 syncNow();
