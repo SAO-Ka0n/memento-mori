@@ -62,7 +62,8 @@ enum Day {
         Calendar.current.startOfDay(for: now.addingTimeInterval(-Double(startHour) * 3600))
     }
     static func ymd(_ d: Date) -> String {
-        let c = Calendar.current.dateComponents([.year, .month, .day], from: d)
+        // 웹의 getFullYear()는 기기에 설정한 달력과 관계없이 서기 연도를 쓴다.
+        let c = Calendar(identifier: .gregorian).dateComponents(in: .current, from: d)
         return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
     }
     static func monday(_ d: Date) -> Date {

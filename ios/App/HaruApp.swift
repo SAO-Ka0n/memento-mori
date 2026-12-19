@@ -20,17 +20,19 @@ struct HaruApp: App {
                 .background(Color.white)
                 .task { await Permissions.askOnce() }
                 .onChange(of: phase) { _, p in
-                    if p == .active { Task { _ = await Health.refresh(); WidgetCenter.shared.reloadAllTimelines() } }
+                    if p == .active && !Permissions.skip { Task { _ = await Health.refresh(); WidgetCenter.shared.reloadAllTimelines() } }
                 }
         }
     }
 }
 
 enum Permissions {
+    static let skip = ProcessInfo.processInfo.environment["HARU_SKIP_PERMISSIONS"] != nil
+
     /* 처음 한 번만 묻는다. 거절해도 앱은 그대로 쓰고, 위젯의 그 칸만 비어 있다.
        HARU_SKIP_PERMISSIONS는 CI 스크린샷용(.github/workflows/ios.yml). */
     static func askOnce() async {
-        if ProcessInfo.processInfo.environment["HARU_SKIP_PERMISSIONS"] != nil { return }
+        if skip { return }
         if EKEventStore.authorizationStatus(for: .event) == .notDetermined {
             _ = try? await EKEventStore().requestFullAccessToEvents()
         }

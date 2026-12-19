@@ -78,3 +78,5 @@ schemes:
         Haru: all
     test:
       targets: [HaruTests]
+      environmentVariables:
+        HARU_SKIP_PERMISSIONS: "1"
