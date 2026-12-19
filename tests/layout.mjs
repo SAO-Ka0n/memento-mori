@@ -40,6 +40,7 @@ for (const [name, [w, h]] of Object.entries(SIZES)) for (const lang of ["ko", "e
       const m = document.querySelector("main");
       const v = m.scrollHeight - m.clientHeight + document.scrollingElement.scrollHeight - innerHeight;
       const x = [...document.querySelectorAll("#app *")].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > innerWidth + .5; }).map(e => e.id || e.className || e.tagName).slice(0, 2);
+      if (m.querySelector(".set") && (m.scrollLeft || m.scrollWidth > m.clientWidth + 1)) x.push("settings");
       return { v, x, fit: document.getElementById("view").style.getPropertyValue("--fit") };
     });
     if (r.fit) console.log(`fit ${r.fit} ${name} ${lang} ${label}`);

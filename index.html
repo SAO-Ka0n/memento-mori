@@ -227,6 +227,7 @@ nav button[aria-current="page"]{background:var(--ink);color:var(--paper);font-we
 .kv .v.login small{flex:1}
 .act{min-height:calc(var(--u)*9.5);padding:0 calc(var(--u)*1.6);font-size:var(--t-body);text-align:center}
 .act:last-child{margin-right:calc(var(--u)*-1.6)}
+.set .act:last-child{margin-right:0;padding-right:0}
 .act:disabled{visibility:hidden}
 .set-foot{display:flex;justify-content:space-between;align-items:center;min-height:calc(var(--u)*7);font-size:var(--t-nav)}
 .set-foot a{color:var(--ink)}
@@ -463,13 +464,13 @@ const I18N = {
     mdAsk: (d, s) => `일기를 불러옵니다. 내용이 더해지는 날 ${d}일${s ? `, 이미 내용이 있어 건너뛰는 칸 ${s}개` : ""}. 계속할까요?`,
     mdNone: "불러올 일기가 없습니다. 옵시디언 .md, Apple 일기 내보내기 ZIP, Day One 내보내기 ZIP, 날짜가 이름에 들어간 .txt 파일을 고를 수 있습니다.", mdSame: "모두 이미 있는 내용입니다.",
     privacy: "개인정보 처리방침", deleteAccount: "계정 삭제",
-    sync: "동기화", syncNote: "기기끼리 같은 일기", login: "로그인", signup: "가입", loginOpen: "로그인·가입", email: "이메일", password: "비밀번호(8자 이상)",
+    sync: "동기화", syncOffer: "기기 간 동기화 (유료)", syncNote: "한 기기에서만 쓰면 무료", login: "로그인", signup: "가입", loginOpen: "로그인·가입", email: "이메일", password: "비밀번호(8자 이상)",
     syncPaid: "동기화는 유료 기능입니다", syncErr: e => `동기화 안 됨: ${e}`, syncLast: t => `마지막 ${t}`, syncing: "동기화하는 중",
     syncNow: "지금 동기화", logout: "로그아웃",
     reLogin: "다시 로그인하세요", offline: "연결되지 않았습니다",
     badEmail: "이메일 주소를 확인하세요", shortPass: "비밀번호는 8자 이상",
     authFail: (signup, msg) => `${signup ? "가입" : "로그인"}하지 못했습니다: ${msg}`, netFail: "서버에 닿지 않습니다. 와이파이가 켜져 있는지 확인해 주세요",
-    confirmOn: "가입은 됐지만 메일 확인이 켜져 있어 로그인되지 않았습니다. Supabase에서 Confirm email을 끄세요",
+    confirmOn: "이메일 인증 후 로그인하세요",
     loginErrors: { "Invalid login credentials": "이메일이나 비밀번호가 틀렸습니다", "User already registered": "이미 가입한 이메일입니다. 로그인을 누르세요" },
     deleteAsk: "계정을 지울까요? 서버에 올린 기록이 모두 지워지고 되돌릴 수 없습니다. 이 기기의 기록은 남습니다.",
     deleteAsk2: "정말 지웁니다. 계속할까요?", deleted: "계정을 지웠습니다. 이 기기의 기록은 그대로 있습니다.",
@@ -545,13 +546,13 @@ const I18N = {
     mdAsk: (d, s) => `Import diary: ${pl(d, "day")} get new content${s ? `, ${pl(s, "field")} already filled will be skipped` : ""}. Continue?`,
     mdNone: "Nothing to import. Pick Obsidian .md files, an Apple Journal or Day One export ZIP, or .txt files with the date in the name.", mdSame: "Everything is already here.",
     privacy: "Privacy policy", deleteAccount: "Delete account",
-    sync: "Sync", syncNote: "Across devices", login: "Log in", signup: "Sign up", loginOpen: "Log in · Sign up", email: "Email", password: "Password (8+ characters)",
+    sync: "Sync", syncOffer: "Sync across devices (paid)", syncNote: "Free on one device", login: "Log in", signup: "Sign up", loginOpen: "Log in · Sign up", email: "Email", password: "Password (min. 8)",
     syncPaid: "Sync is a paid feature", syncErr: e => `Sync failed: ${e}`, syncLast: t => `Last ${t}`, syncing: "Syncing",
     syncNow: "Sync now", logout: "Log out",
     reLogin: "Please log in again", offline: "Not connected",
     badEmail: "Check the email address", shortPass: "Password must be 8+ characters",
     authFail: (signup, msg) => `Couldn't ${signup ? "sign up" : "log in"}: ${msg}`, netFail: "Can't reach the server. Check that Wi-Fi is on",
-    confirmOn: "Signed up, but email confirmation is on, so you are not logged in.",
+    confirmOn: "Verify your email, then log in.",
     loginErrors: { "Invalid login credentials": "Wrong email or password", "User already registered": "This email is already registered. Tap Log in" },
     deleteAsk: "Delete your account? Everything synced to the server will be erased and can't be recovered. Entries on this device stay.",
     deleteAsk2: "This is permanent. Continue?", deleted: "Account deleted. Entries on this device are still here.",
@@ -1875,11 +1876,12 @@ function syncRow() {
   if (!SUPA.url) return "";
   if (!auth) {
     const l = ui.login;
-    if (!l) return `<div class="kv"><span>${T.sync}</span><div class="v"><span>${T.syncNote}</span><button class="act" data-act="login-open">${T.loginOpen}</button></div></div>`;
-    return `<div class="kv"><span>${T.sync}</span><div class="v login">
+    const label = `<span id="sync-terms">${T.syncOffer}</span>`;
+    if (!l) return `<div class="kv">${label}<div class="v"><small class="note">${T.syncNote}</small><button class="act" data-act="login-open" aria-describedby="sync-terms">${T.loginOpen}</button></div></div>`;
+    return `<div class="kv">${label}<div class="v login">
       <input id="f-email" type="email" autocomplete="username" value="${esc(l.email)}" placeholder="${T.email}" enterkeyhint="next">
       <input id="f-pass" type="password" autocomplete="current-password" minlength="8" placeholder="${T.password}" enterkeyhint="go">
-      <small>${esc(l.msg || "")}</small><span><button class="act" data-act="login">${T.login}</button> <button class="act" data-act="signup">${T.signup}</button></span></div></div>`;
+      <small>${esc(l.msg || "")}</small><span><button class="act" data-act="login">${T.login}</button> <button class="act" data-act="signup" aria-describedby="sync-terms">${T.signup}</button></span></div></div>`;
   }
   const status = sync.plan === "free" ? T.syncPaid
     : sync.error ? T.syncErr(esc(["reLogin", "offline"].includes(sync.error) ? T[sync.error] : sync.error))
