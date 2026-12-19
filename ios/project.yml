@@ -20,6 +20,7 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: 오늘 받은 하루
+        HaruAppGroup: &haruGroup group.io.github.saoka0n.adaygiven
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSHealthShareUsageDescription: 잠금화면 위젯에 최근 체중을 보여 주려고 읽습니다. 건강 데이터는 이 기기 밖으로 나가지 않습니다.
@@ -27,7 +28,7 @@ targets:
     entitlements:
       path: App/Haru.entitlements
       properties:
-        com.apple.security.application-groups: [group.io.github.saoka0n.adaygiven]
+        com.apple.security.application-groups: [*haruGroup]
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
     settings:
@@ -44,6 +45,7 @@ targets:
       path: Widget/Info.plist
       properties:
         CFBundleDisplayName: 오늘 받은 하루
+        HaruAppGroup: *haruGroup
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
         NSHealthShareUsageDescription: 잠금화면 위젯에 최근 체중을 보여 주려고 읽습니다.
@@ -51,7 +53,7 @@ targets:
     entitlements:
       path: Widget/HaruWidgets.entitlements
       properties:
-        com.apple.security.application-groups: [group.io.github.saoka0n.adaygiven]
+        com.apple.security.application-groups: [*haruGroup]
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
     settings:
@@ -60,7 +62,10 @@ targets:
   HaruTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [Tests]
+    sources:
+      - Tests
+      - path: ../index.html
+        buildPhase: resources
     dependencies:
       - target: Haru
     settings:

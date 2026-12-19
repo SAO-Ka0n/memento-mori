@@ -1,5 +1,6 @@
 import EventKit
 import HealthKit
+import OSLog
 import SwiftUI
 import WebKit
 import WidgetKit
@@ -41,13 +42,47 @@ enum Permissions {
     }
 }
 
+/* 입력 중에만 모아서 갱신한다. 앱이 멈추기 전에 대기 중인 요청을 보낸다. */
+@MainActor
+final class WidgetReload {
+    private let reload: () -> Void
+    private var pending: DispatchWorkItem?
+    var active = false {
+        didSet { if !active { flush() } }
+    }
+
+    init(reload: @escaping () -> Void = { WidgetCenter.shared.reloadAllTimelines() }) {
+        self.reload = reload
+    }
+
+    func request() {
+        guard active else { reload(); return }
+        pending?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.flush() }
+        pending = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: work)
+    }
+
+    private func flush() {
+        guard let pending else { return }
+        pending.cancel()
+        self.pending = nil
+        reload()
+    }
+}
+
 struct WebView: UIViewRepresentable {
+    @Environment(\.scenePhase) private var phase
     func makeCoordinator() -> Coordinator { Coordinator() }
 
-    func makeUIView(context: Context) -> WKWebView {
+    static func configuration(for coordinator: Coordinator) -> WKWebViewConfiguration {
         let config = WKWebViewConfiguration()
-        config.userContentController.add(context.coordinator, name: "widget")
-        let web = WKWebView(frame: .zero, configuration: config)
+        config.userContentController.add(coordinator, name: "widget")
+        return config
+    }
+
+    func makeUIView(context: Context) -> WKWebView {
+        let web = WKWebView(frame: .zero, configuration: Self.configuration(for: context.coordinator))
         web.uiDelegate = context.coordinator
         web.navigationDelegate = context.coordinator
         web.scrollView.bounces = false
@@ -58,22 +93,30 @@ struct WebView: UIViewRepresentable {
         return web
     }
 
-    func updateUIView(_ web: WKWebView, context: Context) {}
+    func updateUIView(_ web: WKWebView, context: Context) {
+        context.coordinator.reload.active = phase == .active
+    }
 
+    @MainActor
     final class Coordinator: NSObject, WKScriptMessageHandler, WKUIDelegate, WKNavigationDelegate, WKDownloadDelegate {
-        private var reload: DispatchWorkItem?
+        let reload = WidgetReload()
+        private let saveSnapshot: (Snapshot) -> Bool
         private var files: [ObjectIdentifier: URL] = [:]
         private weak var web: WKWebView?
 
-        /* 웹(index.html pushWidget)이 저장할 때마다 보낸다. 글자를 칠 때마다 오므로 0.8초 모아서 한 번 다시 그린다. */
+        init(saveSnapshot: @escaping (Snapshot) -> Bool = { Store.save($0, "snapshot") }) {
+            self.saveSnapshot = saveSnapshot
+        }
+
         func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
-            guard let text = message.body as? String, let data = text.data(using: .utf8),
-                  let snap = try? JSONDecoder().decode(Snapshot.self, from: data) else { return }
-            Store.save(snap, "snapshot")
-            reload?.cancel()
-            let work = DispatchWorkItem { WidgetCenter.shared.reloadAllTimelines() }
-            reload = work
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: work)
+            guard let text = message.body as? String,
+                  let snap = try? JSONDecoder().decode(Snapshot.self, from: Data(text.utf8)) else {
+                Store.log.error("Haru widget: invalid web snapshot")
+                return
+            }
+            guard saveSnapshot(snap) else { return }
+            Store.log.debug("Haru widget: snapshot sent to App Group")
+            reload.request()
         }
 
         // MARK: 웹의 alert·confirm (불러오기·계정 삭제 확인에 쓴다). 없으면 WKWebView는 조용히 무시한다.
