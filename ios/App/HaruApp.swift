@@ -1,35 +1,39 @@
 import EventKit
 import HealthKit
+import OSLog
 import SwiftUI
 import WebKit
 import WidgetKit
 
 /* 오늘 받은 하루 iOS 껍데기. Android TWA처럼 실제 사이트를 띄운다. 웹을 고치면 앱을 다시 빌드하지 않아도 된다.
-   네이티브가 하는 일은 셋뿐이다: 웹이 넘긴 목표를 App Group에 저장, 체중·캘린더 권한 받기, 위젯 다시 그리기. */
+   네이티브에서 목표를 공유하고 건강·캘린더 권한, 위젯 갱신, 기기 알림을 처리한다. */
 let siteURL = URL(string: "https://sao-ka0n.github.io/memento-mori/")!
 
 @main
 struct HaruApp: App {
+    @UIApplicationDelegateAdaptor(ReminderDelegate.self) private var appDelegate
     @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
         WindowGroup {
-            WebView()
+            WebView(router: appDelegate.router)
                 .ignoresSafeArea()
                 .background(Color.white)
                 .task { await Permissions.askOnce() }
                 .onChange(of: phase) { _, p in
-                    if p == .active { Task { _ = await Health.refresh(); WidgetCenter.shared.reloadAllTimelines() } }
+                    if p == .active && !Permissions.skip { Task { _ = await Health.refresh(); WidgetCenter.shared.reloadAllTimelines() } }
                 }
         }
     }
 }
 
 enum Permissions {
+    static let skip = ProcessInfo.processInfo.environment["HARU_SKIP_PERMISSIONS"] != nil
+
     /* 처음 한 번만 묻는다. 거절해도 앱은 그대로 쓰고, 위젯의 그 칸만 비어 있다.
        HARU_SKIP_PERMISSIONS는 CI 스크린샷용(.github/workflows/ios.yml). */
     static func askOnce() async {
-        if ProcessInfo.processInfo.environment["HARU_SKIP_PERMISSIONS"] != nil { return }
+        if skip { return }
         if EKEventStore.authorizationStatus(for: .event) == .notDetermined {
             _ = try? await EKEventStore().requestFullAccessToEvents()
         }
@@ -41,13 +45,50 @@ enum Permissions {
     }
 }
 
+/* 입력 중에만 모아서 갱신한다. 앱이 멈추기 전에 대기 중인 요청을 보낸다. */
+@MainActor
+final class WidgetReload {
+    private let reload: () -> Void
+    private var pending: DispatchWorkItem?
+    var active = false {
+        didSet { if !active { flush() } }
+    }
+
+    init(reload: @escaping () -> Void = { WidgetCenter.shared.reloadAllTimelines() }) {
+        self.reload = reload
+    }
+
+    func request() {
+        guard active else { reload(); return }
+        pending?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.flush() }
+        pending = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: work)
+    }
+
+    private func flush() {
+        guard let pending else { return }
+        pending.cancel()
+        self.pending = nil
+        reload()
+    }
+}
+
 struct WebView: UIViewRepresentable {
-    func makeCoordinator() -> Coordinator { Coordinator() }
+    let router: ReminderRouter
+    @Environment(\.scenePhase) private var phase
+    func makeCoordinator() -> Coordinator { Coordinator(router: router) }
+
+    static func configuration(for coordinator: Coordinator, reminders: ReminderBridge? = nil) -> WKWebViewConfiguration {
+        let config = WKWebViewConfiguration()
+        config.userContentController.add(coordinator, name: "widget")
+        let bridge = reminders ?? ReminderBridge(scheduler: ReminderScheduler(center: DeviceReminderCenter(), defaults: .standard))
+        config.userContentController.addScriptMessageHandler(bridge, contentWorld: .page, name: "reminders")
+        return config
+    }
 
     func makeUIView(context: Context) -> WKWebView {
-        let config = WKWebViewConfiguration()
-        config.userContentController.add(context.coordinator, name: "widget")
-        let web = WKWebView(frame: .zero, configuration: config)
+        let web = WKWebView(frame: .zero, configuration: Self.configuration(for: context.coordinator))
         web.uiDelegate = context.coordinator
         web.navigationDelegate = context.coordinator
         web.scrollView.bounces = false
@@ -58,22 +99,36 @@ struct WebView: UIViewRepresentable {
         return web
     }
 
-    func updateUIView(_ web: WKWebView, context: Context) {}
+    func updateUIView(_ web: WKWebView, context: Context) {
+        context.coordinator.reload.active = phase == .active
+    }
 
+    @MainActor
     final class Coordinator: NSObject, WKScriptMessageHandler, WKUIDelegate, WKNavigationDelegate, WKDownloadDelegate {
-        private var reload: DispatchWorkItem?
+        let reload = WidgetReload()
+        private let router: ReminderRouter?
+        private let saveSnapshot: (Snapshot) -> Bool
         private var files: [ObjectIdentifier: URL] = [:]
         private weak var web: WKWebView?
 
-        /* 웹(index.html pushWidget)이 저장할 때마다 보낸다. 글자를 칠 때마다 오므로 0.8초 모아서 한 번 다시 그린다. */
+        init(router: ReminderRouter? = nil, saveSnapshot: @escaping (Snapshot) -> Bool = { Store.save($0, "snapshot") }) {
+            self.router = router
+            self.saveSnapshot = saveSnapshot
+        }
+
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            router?.didFinish(webView)
+        }
+
         func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
-            guard let text = message.body as? String, let data = text.data(using: .utf8),
-                  let snap = try? JSONDecoder().decode(Snapshot.self, from: data) else { return }
-            Store.save(snap, "snapshot")
-            reload?.cancel()
-            let work = DispatchWorkItem { WidgetCenter.shared.reloadAllTimelines() }
-            reload = work
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: work)
+            guard let text = message.body as? String,
+                  let snap = try? JSONDecoder().decode(Snapshot.self, from: Data(text.utf8)) else {
+                Store.log.error("Haru widget: invalid web snapshot")
+                return
+            }
+            guard saveSnapshot(snap) else { return }
+            Store.log.debug("Haru widget: snapshot sent to App Group")
+            reload.request()
         }
 
         // MARK: 웹의 alert·confirm (불러오기·계정 삭제 확인에 쓴다). 없으면 WKWebView는 조용히 무시한다.

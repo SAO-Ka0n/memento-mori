@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 
 /* 웹앱이 넘긴 값(index.html의 pushWidget). App Group에 JSON으로 저장한다. */
 struct Goal: Codable, Hashable { var text: String; var done: Bool }
@@ -17,13 +18,40 @@ struct Weight: Codable, Hashable { var kg: Double; var at: Date }
 struct Agenda: Hashable { var time: Date?; var title: String }   // time이 nil이면 종일
 
 enum Store {
-    static let group = "group.io.github.saoka0n.adaygiven"
-    static var defaults: UserDefaults { UserDefaults(suiteName: group) ?? .standard }
+    static let log = Logger(subsystem: "io.github.saoka0n.adaygiven", category: "Widget")
+    static let group = Bundle.main.object(forInfoDictionaryKey: "HaruAppGroup") as? String
+    private static let defaults: UserDefaults? = {
+        guard let group, FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) != nil,
+              let suite = UserDefaults(suiteName: group) else {
+            log.error("Haru widget: App Group unavailable. Check Haru and HaruWidgets signing.")
+            return nil
+        }
+        return suite
+    }()
+
     static func load<T: Decodable>(_ type: T.Type, _ key: String) -> T? {
-        defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(T.self, from: $0) }
+        guard let defaults else { return nil }
+        guard let data = defaults.data(forKey: key) else {
+            log.debug("Haru widget: missing \(key, privacy: .public)")
+            return nil
+        }
+        do { return try JSONDecoder().decode(type, from: data) }
+        catch {
+            log.error("Haru widget: cannot decode \(key, privacy: .public)")
+            return nil
+        }
     }
-    static func save<T: Encodable>(_ value: T, _ key: String) {
-        if let data = try? JSONEncoder().encode(value) { defaults.set(data, forKey: key) }
+
+    @discardableResult
+    static func save<T: Encodable>(_ value: T, _ key: String) -> Bool {
+        guard let defaults else { return false }
+        do {
+            defaults.set(try JSONEncoder().encode(value), forKey: key)
+            return true
+        } catch {
+            log.error("Haru widget: cannot encode \(key, privacy: .public)")
+            return false
+        }
     }
 }
 
@@ -34,7 +62,8 @@ enum Day {
         Calendar.current.startOfDay(for: now.addingTimeInterval(-Double(startHour) * 3600))
     }
     static func ymd(_ d: Date) -> String {
-        let c = Calendar.current.dateComponents([.year, .month, .day], from: d)
+        // 웹의 getFullYear()는 기기에 설정한 달력과 관계없이 서기 연도를 쓴다.
+        let c = Calendar(identifier: .gregorian).dateComponents(in: .current, from: d)
         return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
     }
     static func monday(_ d: Date) -> Date {

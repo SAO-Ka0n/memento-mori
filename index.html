@@ -11,12 +11,11 @@
 <title>오늘 받은 하루</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="preload" href="fonts/PretendardSubset.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 /* 글꼴은 앱과 함께 저장해 인터넷 없이도 같은 모양으로 나온다. 둘 다 SIL OFL. */
 @font-face{font-family:"Archivo";src:url(fonts/Archivo.woff2) format("woff2");font-weight:400 800;font-display:swap;
   unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"Pretendard Variable";src:url(fonts/PretendardSubset.woff2) format("woff2");font-weight:45 920;font-display:swap}
+@font-face{font-family:"Pretendard Variable";src:url(fonts/PretendardSubset.woff2) format("woff2");font-weight:400 930;font-display:swap}
 /* 레퍼런스: Frost* (거대 숫자, 51% 두 단, 라벨+1px 줄), ETTI (리더 줄 목록), myoungaekim (라벨 열 + 값 열).
    E-ink 조건: 순흑·순백만, 회색·그림자·애니메이션 없음, 모서리 0. */
 :root{
@@ -40,6 +39,11 @@ button{cursor:pointer;touch-action:manipulation}
 /* 맨 위 한 줄 */
 .top{display:flex;justify-content:space-between;align-items:baseline;font-size:var(--t-nav);padding:calc(var(--u)*2.6) 0 calc(var(--u)*1.4)}
 .top b{font-weight:500}
+.top:not(.notice) #m-alert,.top:not(.notice) button,.top.notice>:is(b,#m-no,#m-date),.top.message>:is(b,#m-date){display:none}
+.top.notice{gap:calc(var(--u)*2);align-items:center;padding-block:0}
+.top.notice #m-alert{flex:1;overflow-wrap:anywhere;padding-block:calc(var(--u)*1.4);font-weight:500}
+.top.notice button{flex:none;min-height:44px;text-decoration:underline;text-underline-offset:.2em}
+.top.message #m-no{font-weight:500;overflow-wrap:anywhere}
 
 main{overflow:hidden;display:flex;flex-direction:column;min-height:0}
 /* 본문이 넘치면 fitView가 --fit을 줄여 본문 글자·간격을 함께 줄인다. 그래도 넘치는 드문 크기에서만 본문이 스크롤된다. */
@@ -221,12 +225,15 @@ nav button[aria-current="page"]{background:var(--ink);color:var(--paper);font-we
 .kv .v small.note{flex:1;min-width:0}
 .kv .v.remind input::-webkit-calendar-picker-indicator{display:none}
 .kv .v.remind label{font-size:var(--t-nav);white-space:nowrap}
-.kv .v.remind input[type=time]{width:auto;min-height:calc(var(--u)*7);margin-left:calc(var(--u)*.6);border-bottom:2px solid var(--ink);font-size:var(--t-body);font-weight:500}
+.kv .v.remind input[type=time]{width:auto;max-width:7em;min-height:calc(var(--u)*7);margin-left:calc(var(--u)*.6);border-bottom:2px solid var(--ink);font-size:var(--t-body);font-weight:500}
 .kv .v small.hint{flex-basis:100%;margin-top:calc(var(--u)*-1.2);line-height:1.3}
 .kv .v.login input{width:calc(50% - var(--u))}
 .kv .v.login small{flex:1}
+#phone-reminders small.note{flex-basis:9em}
+#phone-reminders>span{margin-left:auto}
 .act{min-height:calc(var(--u)*9.5);padding:0 calc(var(--u)*1.6);font-size:var(--t-body);text-align:center}
 .act:last-child{margin-right:calc(var(--u)*-1.6)}
+.set .act:last-child{margin-right:0;padding-right:0}
 .act:disabled{visibility:hidden}
 .set-foot{display:flex;justify-content:space-between;align-items:center;min-height:calc(var(--u)*7);font-size:var(--t-nav)}
 .set-foot a{color:var(--ink)}
@@ -296,7 +303,12 @@ body.poster #app{display:none}
 </head>
 <body>
 <div id="app">
-  <header class="top"><b>오늘 받은 하루</b><span id="m-no" role="status"></span><span id="m-date"></span></header>
+  <header class="top">
+    <b>오늘 받은 하루</b><span id="m-no" role="status"></span><span id="m-date"></span>
+    <span id="m-alert" role="alert" aria-atomic="true"></span>
+    <button id="notice-action" aria-describedby="m-alert"></button>
+    <button id="notice-other" aria-describedby="m-alert" hidden></button>
+  </header>
   <main id="view"></main>
   <nav id="tabs">
     <button data-tab="today">오늘</button>
@@ -417,8 +429,15 @@ const I18N = {
     monthDay: d => `${d.getMonth() + 1}월 ${d.getDate()}일`,
     month: m => `${m}월`,
     nthDay: n => `${fmt(n)}번째 날`,
-    noBirth: "생년월일을 넣으면<br>남은 날을 셉니다.", doneJson: "백업 파일을 받았습니다", doneMd: ".md 묶음을 받았습니다", doneIcs: "캘린더 파일을 받았습니다. 열어서 캘린더에 넣으세요", doneIn: n => `${n}일을 불러왔습니다`, remind: "알림", remindAm: "아침", remindPm: "밤", remindAdd: "파일 받기", remindAmTitle: "오늘 받은 하루 · 아침 체크인", remindPmTitle: "오늘 받은 하루 · 밤 일기",
+    noBirth: "생년월일을 넣으면<br>남은 날을 셉니다.", doneJson: "백업 파일을 받았습니다", doneMd: ".md 묶음을 받았습니다", doneIcs: "캘린더 파일을 받았습니다. 열어서 캘린더에 넣으세요", doneIn: n => `${n}일을 불러왔습니다`, remind: "알림 시각", remindAm: "아침", remindPm: "밤", remindAdd: "캘린더 파일 받기", remindAmTitle: "오늘 받은 하루 · 아침 체크인", remindPmTitle: "오늘 받은 하루 · 밤 일기",
     pingRow: "질문 알림", pingPer: "하루", pingTimes: "번", pingNote: "무작위 시각 · 30일치",
+    phoneReminders: "아이폰 알림", phoneRandom: "아침과 밤 사이 무작위", reminderEnable: "알림 켜기", reminderDisable: "끄기",
+    reminderSave: "저장", reminderSettings: "설정 열기", reminderRetry: "다시 확인",
+    reminderMorning: "오늘의 단 한 가지를 정해 보세요.", reminderNight: "오늘 하루를 일기에 남겨 보세요.",
+    reminderState: { loading: "확인 중", busy: "처리 중", off: "캘린더에 추가했다면 두 번 울릴 수 있습니다",
+      on: "매일 알림 예약됨", changed: "변경 사항을 저장하세요", quiet: "소리·잠금화면 설정을 확인하세요",
+      denied: "아이폰 설정에서 알림을 허용하세요", invalid: "시간 간격을 늘리거나 질문 수를 줄이세요",
+      incomplete: "일부 알림이 빠졌습니다. 다시 저장하세요", failed: "알림을 설정하지 못했습니다" },
     nowLabel: "지금", nowPh: "지금 하고 있는 것, 한 줄", nowAdd: "적기", nowNone: "아직 적은 줄이 없습니다", nowEmpty: "지금 뭐 하고 있나, 한 줄 적기",
     nowQs: ["지금 뭘 피하려고 이걸 하고 있나?", "지난 2시간을 누가 찍었다면, 내가 원하는 삶이 뭐라고 볼까?", "지금 '이대로 가면' 쪽인가, '바라는 삶' 쪽인가?", "지금 뭐 하고 있나? 왜?", "오늘 아직 안 한 단 한 가지는?", "이 순간을 다시 살고 싶은가?"], birthPart: ["년", "월", "일"], birthSep: ["년", "월", "일"], addBirth: "생년월일 넣기",
     weekGoal: "이번 주 목표", pickWeekGoal: "이번 주 목표 고르기", none: "고르지 않음",
@@ -461,23 +480,38 @@ const I18N = {
     obsidian: "일기 파일", mdNote: "옵시디언·Apple·Day One",
     titlePh: "제목", tagsPh: "#태그 #띄어쓰기", tags: "태그",
     mdAsk: (d, s) => `일기를 불러옵니다. 내용이 더해지는 날 ${d}일${s ? `, 이미 내용이 있어 건너뛰는 칸 ${s}개` : ""}. 계속할까요?`,
-    mdNone: "불러올 일기가 없습니다. 옵시디언 .md, Apple 일기 내보내기 ZIP, Day One 내보내기 ZIP, 날짜가 이름에 들어간 .txt 파일을 고를 수 있습니다.", mdSame: "모두 이미 있는 내용입니다.",
+    mdNone: "불러올 일기가 없습니다. 파일의 날짜와 내용을 확인하세요.", mdSame: "이미 같은 일기가 있습니다.",
+    mdSkipped: "이미 기록한 칸이라 건너뛰었습니다.", diaryFileFail: "일기 파일을 열 수 없습니다. 파일이나 ZIP 압축을 확인하세요.",
+    diaryTooLong: "하루 5,000자를 넘어 불러오지 않았습니다. 원본을 보관하고 날짜별로 나눠 주세요.",
+    goalsImported: n => `목표 ${n}개를 불러왔습니다`,
+    languageFailed: "이 기기에 언어 설정을 저장하지 못했습니다.",
+    readFailed: "기록을 읽지 못했습니다. 백업 파일을 확인해 주세요.",
+    tabConflict: "다른 탭도 같은 칸을 바꿨습니다. 어느 쪽을 남길까요?",
+    tabChanged: "다른 탭에서 다시 수정했습니다. 남길 내용을 고르세요.",
+    useMine: "이 탭 저장", useOther: "다른 탭 유지", keptOther: "다른 탭의 내용을 남겼습니다",
+    backupImported: "백업을 불러왔습니다",
     privacy: "개인정보 처리방침", deleteAccount: "계정 삭제",
-    sync: "동기화", syncNote: "기기끼리 같은 일기", login: "로그인", signup: "가입", loginOpen: "로그인·가입", email: "이메일", password: "비밀번호(8자 이상)",
+    sync: "동기화", syncOffer: "기기 간 동기화 (유료)", syncNote: "한 기기에서만 쓰면 무료", login: "로그인", signup: "가입", loginOpen: "로그인·가입", email: "이메일", password: "비밀번호(8자 이상)",
     syncPaid: "동기화는 유료 기능입니다", syncErr: e => `동기화 안 됨: ${e}`, syncLast: t => `마지막 ${t}`, syncing: "동기화하는 중",
     syncNow: "지금 동기화", logout: "로그아웃",
     reLogin: "다시 로그인하세요", offline: "연결되지 않았습니다",
     badEmail: "이메일 주소를 확인하세요", shortPass: "비밀번호는 8자 이상",
     authFail: (signup, msg) => `${signup ? "가입" : "로그인"}하지 못했습니다: ${msg}`, netFail: "서버에 닿지 않습니다. 와이파이가 켜져 있는지 확인해 주세요",
-    confirmOn: "가입은 됐지만 메일 확인이 켜져 있어 로그인되지 않았습니다. Supabase에서 Confirm email을 끄세요",
+    confirmOn: "이메일 인증 후 로그인하세요",
     loginErrors: { "Invalid login credentials": "이메일이나 비밀번호가 틀렸습니다", "User already registered": "이미 가입한 이메일입니다. 로그인을 누르세요" },
     deleteAsk: "계정을 지울까요? 서버에 올린 기록이 모두 지워지고 되돌릴 수 없습니다. 이 기기의 기록은 남습니다.",
     deleteAsk2: "정말 지웁니다. 계속할까요?", deleted: "계정을 지웠습니다. 이 기기의 기록은 그대로 있습니다.",
-    deleteFail: msg => `계정을 지우지 못했습니다: ${msg}`,
-    saveFull: name => `기기 저장 공간이 가득 차서 저장하지 못했습니다. 설정에서 내보내기로 백업해 두세요. (${name})`,
+    deleteFail: "계정을 지우지 못했습니다. 연결을 확인한 뒤 다시 시도하세요.",
+    saveFull: "저장 공간이 부족합니다. 설정에서 백업을 내보내세요.",
+    saveFailed: "기기에 저장하지 못했습니다. 설정에서 백업을 내보내세요.",
+    syncSaveFailed: "동기화 대기 목록을 저장하지 못했습니다.",
+    olderRecord: "예전 저장본이 열렸습니다. 다른 탭을 닫고 이 기록에 저장할지 확인하세요.", saveHere: "여기에 저장",
+    retrySave: "다시 저장", dismiss: "닫기", savedAgain: "저장했습니다",
     nothingToExport: "내보낼 일기가 없습니다.",
-    mergeAsk: (a, m) => `백업을 합칩니다. 새로 생기는 날 ${a}일, 겹치는 날 ${m}일.\n겹치는 날은 칸마다 내용이 있는 쪽을 살리고, 둘 다 있으면 불러온 쪽을 씁니다. 계속할까요?`,
-    importFail: msg => `불러오지 못했습니다: ${msg}`,
+    mergeAsk: (a, m, g, x) => ["백업을 합칩니다.", a + m && `새로 생기는 날 ${a}일, 겹치는 날 ${m}일입니다.`,
+      m && "같은 칸에 두 내용이 있으면 백업의 내용을 씁니다.", g && `목표 ${g}개가 백업 내용으로 바뀝니다.`,
+      x && `완료 표시 ${x}개가 바뀝니다.`, "계속할까요?"].filter(Boolean).join("\n"),
+    importFail: "백업을 읽을 수 없습니다. 이 앱에서 내보낸 .json 파일을 고르세요.",
     badData: "형식이 맞지 않는 데이터입니다",
     av: "이대로 가면", v: "바라는 삶",
     pGridTitle: "오늘 받은 하루 · 100년, 5,200주",
@@ -499,8 +533,15 @@ const I18N = {
     monthDay: d => enDate(d, { month: "long", day: "numeric" }),
     month: m => enDate(new Date(2000, m - 1, 1), { month: "short" }),
     nthDay: n => `Day ${fmt(n)}`,
-    noBirth: "Enter your birth date<br>to count the days left.", doneJson: "Backup saved", doneMd: ".md files saved", doneIcs: "Calendar file saved. Open it to add to your calendar", doneIn: n => `Imported ${pl(n, "day")}`, remind: "Reminders", remindAm: "Morning", remindPm: "Night", remindAdd: "Get file", remindAmTitle: "A Day Given · Morning check-in", remindPmTitle: "A Day Given · Night diary",
+    noBirth: "Enter your birth date<br>to count the days left.", doneJson: "Backup saved", doneMd: ".md files saved", doneIcs: "Calendar file saved. Open it to add to your calendar", doneIn: n => `Imported ${pl(n, "day")}`, remind: "Reminder times", remindAm: "Morning", remindPm: "Night", remindAdd: "Get calendar file", remindAmTitle: "A Day Given · Morning check-in", remindPmTitle: "A Day Given · Night diary",
     pingRow: "Question pings", pingPer: "", pingTimes: "a day", pingNote: "Random times · 30 days",
+    phoneReminders: "iPhone alerts", phoneRandom: "Random times in between", reminderEnable: "Turn on", reminderDisable: "Turn off",
+    reminderSave: "Save", reminderSettings: "Settings", reminderRetry: "Check again",
+    reminderMorning: "Choose your one thing for today.", reminderNight: "Write about your day.",
+    reminderState: { loading: "Checking", busy: "Updating", off: "Calendar reminders may alert you twice",
+      on: "Daily alerts scheduled", changed: "Save your changes", quiet: "Check sound and Lock Screen settings",
+      denied: "Allow notifications in Settings", invalid: "Space the times further apart or choose fewer questions",
+      incomplete: "Some alerts are missing. Save again", failed: "Could not set reminders" },
     nowLabel: "Now", nowPh: "What you're doing, one line", nowAdd: "Add", nowNone: "Nothing written yet", nowEmpty: "What are you doing now? One line",
     nowQs: ["What am I avoiding by doing this right now?", "If someone filmed the last two hours, what would they say I want?", "Right now, am I heading toward 'If nothing changes' or 'The life I want'?", "What am I doing right now, and why?", "What's the one thing I haven't done yet today?", "Would I want to live this moment again?"], birthPart: ["Year", "Month", "Day"], birthSep: ["/", "/", ""], addBirth: "Add birth date",
     weekGoal: "Week goal", pickWeekGoal: "Choose this week's goal", none: "None",
@@ -543,23 +584,38 @@ const I18N = {
     obsidian: "Diary files", mdNote: "Obsidian, Apple, Day One",
     titlePh: "Title", tagsPh: "#tags #like-this", tags: "Tags",
     mdAsk: (d, s) => `Import diary: ${pl(d, "day")} get new content${s ? `, ${pl(s, "field")} already filled will be skipped` : ""}. Continue?`,
-    mdNone: "Nothing to import. Pick Obsidian .md files, an Apple Journal or Day One export ZIP, or .txt files with the date in the name.", mdSame: "Everything is already here.",
+    mdNone: "No entries found. Check the dates and contents of your files.", mdSame: "These entries are already here.",
+    mdSkipped: "Skipped fields that already have entries.", diaryFileFail: "Couldn’t open the diary file. Check the file or ZIP archive.",
+    diaryTooLong: "Import stopped. One day exceeds 5,000 characters. Keep the original and split the entries by date.",
+    goalsImported: n => `Imported ${pl(n, "goal")}`,
+    languageFailed: "Couldn’t save the language on this device.",
+    readFailed: "Couldn’t read saved entries. Check your backup.",
+    tabConflict: "Both tabs changed the same field. Which edit should stay?",
+    tabChanged: "The other tab changed again. Choose which edit to keep.",
+    useMine: "Save this tab", useOther: "Keep other tab", keptOther: "Kept the other tab’s edit",
+    backupImported: "Backup imported",
     privacy: "Privacy policy", deleteAccount: "Delete account",
-    sync: "Sync", syncNote: "Across devices", login: "Log in", signup: "Sign up", loginOpen: "Log in · Sign up", email: "Email", password: "Password (8+ characters)",
+    sync: "Sync", syncOffer: "Sync across devices (paid)", syncNote: "Free on one device", login: "Log in", signup: "Sign up", loginOpen: "Log in · Sign up", email: "Email", password: "Password (min. 8)",
     syncPaid: "Sync is a paid feature", syncErr: e => `Sync failed: ${e}`, syncLast: t => `Last ${t}`, syncing: "Syncing",
     syncNow: "Sync now", logout: "Log out",
     reLogin: "Please log in again", offline: "Not connected",
     badEmail: "Check the email address", shortPass: "Password must be 8+ characters",
     authFail: (signup, msg) => `Couldn't ${signup ? "sign up" : "log in"}: ${msg}`, netFail: "Can't reach the server. Check that Wi-Fi is on",
-    confirmOn: "Signed up, but email confirmation is on, so you are not logged in.",
+    confirmOn: "Verify your email, then log in.",
     loginErrors: { "Invalid login credentials": "Wrong email or password", "User already registered": "This email is already registered. Tap Log in" },
     deleteAsk: "Delete your account? Everything synced to the server will be erased and can't be recovered. Entries on this device stay.",
     deleteAsk2: "This is permanent. Continue?", deleted: "Account deleted. Entries on this device are still here.",
-    deleteFail: msg => `Couldn't delete the account: ${msg}`,
-    saveFull: name => `Device storage is full, so this wasn't saved. Export a backup in Settings. (${name})`,
+    deleteFail: "Couldn’t delete the account. Check your connection and try again.",
+    saveFull: "Not saved. Storage is full. Export a backup in Settings.",
+    saveFailed: "Not saved on this device. Export a backup in Settings.",
+    syncSaveFailed: "Couldn’t save the list of changes waiting to sync.",
+    olderRecord: "An older copy is open. Close other tabs before saving to this copy.", saveHere: "Save here",
+    retrySave: "Retry", dismiss: "Dismiss", savedAgain: "Saved",
     nothingToExport: "Nothing to export.",
-    mergeAsk: (a, m) => `Merge entries: ${a} new days, ${m} overlapping days.\nFor overlapping days, each field keeps whichever side has text, and the imported side if both do. Continue?`,
-    importFail: msg => `Couldn't import: ${msg}`,
+    mergeAsk: (a, m, g, x) => ["Merge this backup?", a + m && `${a} new days, ${m} overlapping days.`,
+      m && "If both entries have text in the same field, the backup wins.", g && `The backup will update ${pl(g, "goal")}.`,
+      x && `It will change ${pl(x, "completion mark")}.`, "Continue?"].filter(Boolean).join("\n"),
+    importFail: "Couldn’t read this backup. Choose a .json file exported from this app.",
     badData: "This file is not in the expected format",
     av: "If nothing changes", v: "The life I want",
     pGridTitle: "A Day Given · 100 years, 5,200 weeks",
@@ -572,19 +628,36 @@ const I18N = {
     pRows: ["Woke up", "Grateful", "The one thing", "Moment to relive"],
   },
 };
-let lang = I18N[localStorage.getItem(LANG_KEY)] ? localStorage.getItem(LANG_KEY) : (navigator.language || "").toLowerCase().startsWith("ko") ? "ko" : "en";
+function savedLanguage() {
+  try { return localStorage.getItem(LANG_KEY); } catch { return null; }
+}
+const preferred = savedLanguage();
+let lang = Object.hasOwn(I18N, preferred) ? preferred : (navigator.language || "").toLowerCase().startsWith("ko") ? "ko" : "en";
 let T = I18N[lang];
 
 const SETTING_DEFAULTS = { birth: "", mesoMode: "age", macroUnit: 0, antiVision: "", vision: "" };
+let storedText;
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return parseState(JSON.parse(raw));
+    const data = decodeRecord(raw);
+    storedText = raw;
+    return data;
   } catch (e) { console.error("저장된 데이터를 읽지 못했습니다", e); }
+  return decodeRecord(null);
+}
+function decodeRecord(raw) {
+  if (raw !== null) {
+    const parsed = JSON.parse(raw), data = parseState(parsed);
+    if (Number.isSafeInteger(parsed.rev) && parsed.rev > 0) data.rev = parsed.rev;
+    stampMissing(data);
+    return data;
+  }
   return { v: 1, settings: { ...SETTING_DEFAULTS }, days: {}, months: {}, years: {}, weeks: {}, t: {} };
 }
 function parseState(o) {
-  if (!o || typeof o !== "object" || !o.settings || typeof o.days !== "object") throw new Error(T.badData);
+  if (!o || !o.settings || typeof o.settings !== "object" || Array.isArray(o.settings) ||
+      !o.days || typeof o.days !== "object" || Array.isArray(o.days)) throw new Error(T.badData);
   const s = o.settings;
   const str = x => typeof x === "string" ? x.trim() : "";
   /* 달·해·주 목표는 칸 규칙(CLEAN)으로 걸러 담는다. */
@@ -644,49 +717,263 @@ const CLEAN = {
   slot: v => [1, 2, 3].includes(v) ? v : null,
 };
 const BAGS = { d: "days", m: "months", y: "years", w: "weeks" };
-const bagOf = ek => state[BAGS[ek[0]]];
-function writeField(ek, f, raw) {
+function writeField(ek, f, raw, data = state) {
   const type = ENTRY_FIELDS[ek[0]][f];
   if (!type) return false;
   const v = CLEAN[type](raw);
-  if (ek === "s") { state.settings[f] = v ?? SETTING_DEFAULTS[f]; return true; }
-  const bag = bagOf(ek);
+  if (ek === "s") { data.settings[f] = v ?? SETTING_DEFAULTS[f]; return true; }
+  const bag = data[BAGS[ek[0]]];
   const id = ek.slice(2);
   if (v === null) {
     if (bag[id]) { delete bag[id][f]; if (!Object.keys(bag[id]).length) delete bag[id]; }
   } else (bag[id] || (bag[id] = {}))[f] = v;
   return true;
 }
+let state = load();
+let saveIssue = "", syncIssue = "", notice = "", conflict = null, olderRecord = null;
+const edits = new Map();
+const DRAFT_KEY = KEY + ".draft";
+const fieldValue = (data, ek, f) => (ek === "s" ? data.settings[f] : data[BAGS[ek[0]]][ek.slice(2)]?.[f]) ?? null;
+
 function stamp(ek, f, v) {
+  const before = fieldValue(state, ek, f);
   if (!writeField(ek, f, v)) return;
+  const id = ek + "/" + f;
+  if (!edits.has(id)) edits.set(id, { ek, f, before });
   const t = state.t[ek] || (state.t[ek] = {});
   t[f] = Math.max(Date.now(), (t[f] || 0) + 1);
-  sync.dirty[ek] = 1;
 }
-function setField(ek, f, v) { stamp(ek, f, v); save(); saveSync(); scheduleSync(); }
+function setField(ek, f, v) { stamp(ek, f, v); save(); }
 
-let state = load();
-/* 기기 저장소(약 5MB)가 차면 쓰기가 실패한다. 글을 쓰는 동안 매번 띄우지 않게 한 번만 알린다. */
-let saveWarned = false;
-/* iOS 앱(ios/, WKWebView) 안에서만 있다. 저장할 때마다 위젯에 오늘의 단 한 가지와 이번 주 목표를 넘긴다.
-   브라우저·BOOX·Android에서는 undefined라서 아무 일도 하지 않는다. */
-const widgetBridge = window.webkit?.messageHandlers?.widget;
-const save = () => {
-  if (widgetBridge) setTimeout(pushWidget, 0);
-  try { localStorage.setItem(KEY, JSON.stringify(state)); saveWarned = false; }
-  catch (e) {
-    if (!saveWarned) { saveWarned = true; alert(T.saveFull(e.name)); }
+// 탭을 닫아도 저장을 기다리던 칸만 이어 쓴다. 선택을 기다리는 충돌은 해당 탭에만 둔다.
+const pendingPrefix = KEY + ".writing.";
+const pendingKey = pendingPrefix + crypto.getRandomValues(new Uint32Array(3)).join("-");
+let recovery;
+function draftText() {
+  return JSON.stringify(Array.from(edits.values(), ({ ek, f, before }) => ({ ek, f, before, value: fieldValue(state, ek, f) })));
+}
+function releaseRecovery() {
+  if (recovery && localStorage.getItem(recovery.key) === recovery.text) localStorage.removeItem(recovery.key);
+  recovery = null;
+}
+function clearPending() {
+  try {
+    localStorage.removeItem(pendingKey);
+    releaseRecovery();
+  } catch { /* 다음에 열 때 본문과 같은 값은 건너뛴다. */ }
+}
+function keepDraft() {
+  if (!edits.size) clearPending();
+  try {
+    if (edits.size) {
+      sessionStorage.setItem(DRAFT_KEY, draftText());
+      clearPending();
+    } else sessionStorage.removeItem(DRAFT_KEY);
+    return true;
+  } catch { return false; }
+}
+function stageEdits() {
+  if (!edits.size) return;
+  if (conflict || saveIssue || (!recovery && storedText === undefined)) { keepDraft(); return; }
+  const text = draftText();
+  if (recovery?.text === text) return;
+  try {
+    localStorage.setItem(pendingKey, text);
+    releaseRecovery();
+  } catch { keepDraft(); }
+}
+function restoreDraft() {
+  let text;
+  try { text = sessionStorage.getItem(DRAFT_KEY); } catch {}
+  if (!text) {
+    try {
+      const key = Object.keys(localStorage).find(k => k.startsWith(pendingPrefix));
+      if (key) { text = localStorage.getItem(key); recovery = { key, text }; }
+    } catch {}
   }
-};
+  let rows;
+  try { rows = JSON.parse(text); } catch { return; }
+  if (!Array.isArray(rows)) return;
+  for (const row of rows) {
+    if (!row || !ENTRY_KEY.test(row.ek) || !Object.hasOwn(ENTRY_FIELDS[row.ek[0]], row.f)) continue;
+    const { ek, f, before, value } = row;
+    if (fieldValue(state, ek, f) === value) continue;
+    stamp(ek, f, value);
+    edits.get(ek + "/" + f).before = before;
+  }
+  if (edits.size) { storedText = undefined; save(); }
+  else keepDraft();
+}
+
+function editGroup(ek, f) {
+  if (ek[0] === "d") return ek + "/" + (f === "askQ" ? "ask" : f);
+  return ek + "/" + (f === "project" ? "1" : /^[gx][123]$/.test(f) ? f[1] : f);
+}
+// 본문은 memento.v1 한 곳에 둔다. 탭별 localStorage가 잠시 다른 값을 보여도
+// IndexedDB의 쓰기 트랜잭션과 저장 번호로 오래된 본문에 다시 쓰는 것을 막는다.
+const writerDB = new Promise(resolve => {
+  try {
+    const req = indexedDB.open(KEY + ".writer", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("meta");
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = req.onblocked = () => resolve(null);
+  } catch { resolve(null); }
+});
+
+class OlderRecord extends Error {
+  constructor(raw, rev) { super("Older record"); this.raw = raw; this.rev = rev; }
+}
+async function storageLock(write, confirmed) {
+  const db = await writerDB;
+  let stale;
+  const run = (version, meta) => {
+    const raw = localStorage.getItem(KEY);
+    const latest = raw === storedText ? state : decodeRecord(raw);
+    const rev = Math.max(version || 0, latest.rev || 0);
+    if (version > (latest.rev || 0) && !(confirmed?.rev === version && confirmed.raw === raw)) {
+      stale = new OlderRecord(raw, version);
+      return stale;
+    }
+    return write(latest, raw, data => {
+      const text = JSON.stringify({ ...data, rev: rev + 1 });
+      try { localStorage.setItem(KEY, text); }
+      catch (e) {
+        if (e.name !== "QuotaExceededError" || !edits.size || !localStorage.getItem(pendingKey) || !keepDraft()) throw e;
+        localStorage.setItem(KEY, text);
+      }
+      data.rev = rev + 1;
+      meta?.put(data.rev, "rev");
+      return text;
+    });
+  };
+  if (!db) return navigator.locks ? navigator.locks.request(KEY, () => run()) : run();
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const result = await new Promise((resolve, reject) => {
+      const tx = db.transaction("meta", "readwrite");
+      const meta = tx.objectStore("meta"), read = meta.get("rev");
+      let result;
+      read.onsuccess = () => {
+        try { result = run(read.result, meta); } catch (e) { reject(e); }
+      };
+      tx.onabort = () => reject(tx.error);
+      tx.oncomplete = () => resolve(result);
+    });
+    if (!(result instanceof OlderRecord)) return result;
+    await new Promise(r => setTimeout(r, attempt * 20)); // 다른 탭의 저장이 이 탭에 보일 때까지 조금씩 더 기다린다 (모두 1.3초)
+  }
+  throw stale;
+}
+
+function commitEdits(choice, latest, raw, store) {
+  if (!edits.size) return true;
+  const collisions = new Map();
+  if (latest !== state) {
+    for (const [id, { ek, f, before }] of edits) {
+      const other = fieldValue(latest, ek, f);
+      if (other !== before && other !== fieldValue(state, ek, f)) collisions.set(id, [other, latest.t[ek]?.[f]]);
+    }
+  }
+  const signature = JSON.stringify([...collisions]);
+  if (collisions.size && (!choice || choice.signature !== signature)) {
+    conflict = { signature, changed: !!choice || !!conflict?.changed };
+    if (storedText === undefined) pushWidget(latest);
+    keepDraft();
+    updateHeader();
+    return false;
+  }
+  const skipped = new Set();
+  if (choice?.other) for (const id of collisions.keys()) {
+    const { ek, f } = edits.get(id);
+    skipped.add(editGroup(ek, f));
+  }
+  const dirty = new Set();
+  for (const { ek, f } of edits.values()) {
+    if (skipped.has(editGroup(ek, f))) continue;
+    if (latest !== state) {
+      writeField(ek, f, fieldValue(state, ek, f), latest);
+      const t = latest.t[ek] || (latest.t[ek] = {});
+      t[f] = Math.max(state.t[ek][f], (t[f] || 0) + 1);
+    }
+    dirty.add(ek);
+  }
+  const merged = latest !== state;
+  if (dirty.size) {
+    // 본문보다 먼저 쓴다. 새 본문을 본 탭이 옛 전송 목록을 덮어써 다른 탭의 표시를 지우지 않게 한다.
+    readSync();
+    for (const ek of dirty) sync.dirty[ek] = 1;
+    saveSync();
+  }
+  const text = dirty.size ? store(latest) : raw;
+  if (merged && !choice && editing()) {
+    // 화면에 남은 다른 입력 칸은 아직 이전 값이다. 그 칸을 고치면 표시된 값과 다시 대조한다.
+    pendingRefresh = true;
+  } else {
+    state = latest;
+    storedText = text;
+  }
+  edits.clear();
+  keepDraft();
+  const hadIssue = saveIssue || conflict;
+  if (conflict && !dirty.size) scheduleSync();
+  saveIssue = "";
+  olderRecord = null;
+  conflict = null;
+  if (dirty.size) scheduleSync();
+  if (hadIssue) updateHeader();
+  if (merged) {
+    pushWidget(latest);
+    if (!choice && !editing()) render();
+  }
+  return true;
+}
+let queuedSave;
+function save(choice, confirmed) {
+  stageEdits();
+  if (!conflict && !pendingRefresh && storedText !== undefined) pushWidget();
+  if (queuedSave && !choice) return queuedSave;
+  const operation = storageLock((latest, raw, store) => {
+    queuedSave = null;
+    return commitEdits(choice, latest, raw, store);
+  }, confirmed).catch(error => {
+    if (queuedSave === operation) queuedSave = null;
+    olderRecord = error instanceof OlderRecord ? error : null;
+    const key = olderRecord ? "olderRecord" : error?.name === "QuotaExceededError" ? "saveFull" : "saveFailed";
+    if (saveIssue !== key) { saveIssue = key; updateHeader(); }
+    keepDraft();
+    return false;
+  });
+  queuedSave = operation;
+  return operation;
+}
+
+let pendingRefresh = false;
+const editing = () => document.activeElement?.matches("input, textarea, select") ||
+  document.body.classList.contains("poster") || document.getElementById("f-now")?.value || document.getElementById("f-pass")?.value;
+function readLatest() {
+  if (edits.size) return false;
+  try {
+    const raw = localStorage.getItem(KEY);
+    pendingRefresh = false;
+    if (raw === storedText) return false;
+    state = decodeRecord(raw);
+    storedText = raw;
+    return true;
+  } catch { showNotice("readFailed"); return false; }
+}
+window.addEventListener("storage", e => {
+  if (e.key !== KEY || e.newValue === storedText) return;
+  if (editing() || edits.size) { pendingRefresh = true; return; }
+  if (readLatest()) { render(); pushWidget(); }
+});
 
 /* 시각이 없는 예전 칸은 1(가장 오래됨)로 찍는다. 다른 기기에서 실제로 고친 값이 늘 이긴다. */
-(function stampMissing() {
+function stampMissing(data) {
   const put = (ek, o) => {
-    for (const f of Object.keys(o)) if (ENTRY_FIELDS[ek[0]][f] && !(state.t[ek] && f in state.t[ek])) (state.t[ek] || (state.t[ek] = {}))[f] = 1;
+    for (const f of Object.keys(o)) if (ENTRY_FIELDS[ek[0]][f] && !(data.t[ek] && f in data.t[ek])) (data.t[ek] || (data.t[ek] = {}))[f] = 1;
   };
-  for (const [p, name] of Object.entries(BAGS)) for (const [k, o] of Object.entries(state[name])) put(`${p}:${k}`, o);
-  put("s", Object.fromEntries(Object.entries(state.settings).filter(([f, v]) => v !== SETTING_DEFAULTS[f])));
-})();
+  for (const [p, name] of Object.entries(BAGS)) for (const [k, o] of Object.entries(data[name])) put(`${p}:${k}`, o);
+  put("s", Object.fromEntries(Object.entries(data.settings).filter(([f, v]) => v !== SETTING_DEFAULTS[f])));
+}
 
 /* ---------- 날짜 계산 ---------- */
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -772,8 +1059,8 @@ const projectOf = k => (state.months[k.slice(0, 7)] || {}).project || "";
 /* 목표: 올해·이달·이번 주에 3개씩. 이달의 1번 칸은 예전부터 쓰던 "이달의 프로젝트"다. */
 const GOAL_SLOTS = [1, 2, 3];
 const goalF = (ek, i) => ek[0] === "m" && i === 1 ? "project" : `g${i}`;
-function goalsOf(ek) {
-  const o = bagOf(ek)[ek.slice(2)] || {};
+function goalsOf(ek, data = state) {
+  const o = data[BAGS[ek[0]]][ek.slice(2)] || {};
   return GOAL_SLOTS.map(i => ({ i, text: o[goalF(ek, i)] || "", done: !!o[`x${i}`] }));
 }
 function mondayOf(d) {
@@ -782,13 +1069,18 @@ function mondayOf(d) {
   return m;
 }
 const weekKey = d => `w:${ymd(mondayOf(d))}`;
-/* 위젯이 날짜를 보고 지난 값은 버린다(ios/Shared/Board.swift). */
-function pushWidget() {
-  const today = logicalToday(), rec = state.days[ymd(today)] || {};
-  widgetBridge.postMessage(JSON.stringify({
+/* iOS에서만 저장과 동시에 보낸다. 홈 화면으로 나가면 타이머가 멈출 수 있다. */
+function pushWidget(data = state) {
+  if (data === state && (conflict || (edits.size && storedText === undefined))) return;
+  const widgetBridge = window.webkit?.messageHandlers?.widget;
+  if (!widgetBridge) return;
+  const today = logicalToday(), rec = data.days[ymd(today)] || {};
+  const message = JSON.stringify({
     date: ymd(today), week: ymd(mondayOf(today)), one: rec.one || "", oneDone: !!rec.oneDone,
-    goals: goalsOf(weekKey(today)).filter(g => g.text).map(g => ({ text: g.text, done: g.done })), lang,
-  }));
+    goals: goalsOf(weekKey(today), data).filter(g => g.text).map(g => ({ text: g.text, done: g.done })), lang,
+  });
+  try { widgetBridge.postMessage(message); }
+  catch (e) { console.error("Widget postMessage failed", e.name); }
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -799,7 +1091,8 @@ const mesoLine = (L, u) => T.meso(L.meso.decade, u, L.meso.n[u]);
 
 function setLang(l) {
   lang = l; T = I18N[l];
-  localStorage.setItem(LANG_KEY, l);
+  try { localStorage.setItem(LANG_KEY, l); } catch { showNotice("languageFailed"); }
+  flashText = "";
   applyLang();
   render();
 }
@@ -811,13 +1104,60 @@ function applyLang() {
 }
 
 const headNo = today => state.settings.birth ? T.nthDay(diffDays(parseYmd(state.settings.birth), today) + 1) : "";
-/* 끝난 일(내보내기·불러오기)을 머리 줄 가운데에 4초 띄운다. 화면을 다시 그리지 않아 쓰던 글자와 커서는 그대로다. */
-function flash(text) {
-  flash.until = Date.now() + 4000; flash.text = text;
-  document.getElementById("m-no").textContent = text;
-  setTimeout(() => { if (Date.now() >= flash.until) document.getElementById("m-no").textContent = headNo(logicalToday()); }, 4050);
+const topLine = document.querySelector("header.top");
+const statusLine = document.getElementById("m-no");
+const alertLine = document.getElementById("m-alert");
+const noticeAction = document.getElementById("notice-action");
+const noticeOther = document.getElementById("notice-other");
+let flashText = "", flashTimer;
+
+function paintHeader(today) {
+  const key = conflict ? (conflict.changed ? "tabChanged" : "tabConflict") : saveIssue || syncIssue || notice;
+  topLine.classList.toggle("notice", !!key);
+  topLine.classList.toggle("message", !!flashText && !key);
+  const warning = key ? T[key] : "";
+  if (alertLine.textContent !== warning) alertLine.textContent = warning;
+  noticeAction.textContent = conflict ? T.useMine : olderRecord ? T.saveHere : saveIssue || syncIssue ? T.retrySave : T.dismiss;
+  noticeOther.hidden = !conflict;
+  noticeOther.textContent = T.useOther;
+  const status = key ? "" : flashText || headNo(today);
+  if (statusLine.textContent !== status) statusLine.textContent = status;
+  document.getElementById("m-date").textContent = T.head(today);
 }
-flash.until = 0;
+
+function updateHeader() {
+  paintHeader(logicalToday());
+  if (!document.body.classList.contains("poster")) fitView();
+}
+function showNotice(key) {
+  flashText = "";
+  notice = key;
+  updateHeader();
+}
+function flash(text) {
+  clearTimeout(flashTimer);
+  notice = "";
+  flashText = conflict || saveIssue || syncIssue ? "" : text;
+  updateHeader();
+  flashTimer = setTimeout(() => { flashText = ""; updateHeader(); }, 4000);
+}
+async function chooseTab(other) {
+  if (!conflict) return;
+  const ok = await save({ other, signature: conflict.signature });
+  if (ok) { render(); flash(other ? T.keptOther : T.savedAgain); }
+}
+noticeOther.addEventListener("click", () => chooseTab(true));
+noticeAction.addEventListener("click", async () => {
+  if (conflict) { await chooseTab(false); return; }
+  if (!saveIssue && !syncIssue) { showNotice(""); return; }
+  noticeAction.disabled = true;
+  try {
+    if (saveIssue) await save(undefined, olderRecord);
+    else await storageLock(() => { readSync(); saveSync(); });
+  } catch { showNotice("saveFailed"); }
+  finally { noticeAction.disabled = false; }
+  if (!saveIssue && !syncIssue && !conflict) flash(T.savedAgain);
+});
 
 /* 거대 숫자를 줄 폭에 꽉 맞춘다. 높이는 화면 높이의 maxVh를 넘지 않는다. */
 function fitMega(root = document) {
@@ -830,10 +1170,10 @@ function fitMega(root = document) {
 }
 
 function render() {
+  if (pendingRefresh) readLatest();
   const today = logicalToday();
   const key = ymd(today);
-  document.getElementById("m-date").textContent = T.head(today);
-  document.getElementById("m-no").textContent = Date.now() < flash.until ? flash.text : headNo(today);
+  paintHeader(today);
   document.querySelectorAll("#tabs button").forEach(b => {
     if (b.dataset.tab === ui.tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   });
@@ -924,11 +1264,15 @@ function addNow() {
   render();
 }
 const nowRow = (k, v) => `<button class="g-for w-now" data-now-day="${k}"><small>${T.nowLabel}</small><b>${nowLines(v).length ? esc(nowLines(v).slice(-1)[0]) : T.nowEmpty}</b><i>→</i></button>`;
-/* 앱 주소 끝의 #now=질문번호. 알림 링크가 이 주소로 앱을 연다. */
-function readNowHash() {
+function readReminderHash() {
   const m = location.hash.match(/^#now(?:=(\d+))?$/);
-  if (!m) return false;
-  ui.now = { q: Number(m[1] || 0) };
+  if (!m && location.hash !== "#morning" && location.hash !== "#night") return false;
+  document.body.classList.remove("poster");
+  ui.day = ui.write = null;
+  ui.now = m ? { q: Number(m[1] || 0) } : null;
+  ui.rite = location.hash === "#morning" ? "morning" : null;
+  ui.tab = location.hash === "#night" ? "archive" : "today";
+  if (ui.tab === "archive") ui.arch = "write";
   history.replaceState(null, "", location.pathname + location.search);
   return true;
 }
@@ -1294,7 +1638,8 @@ function renderSettings(today, key) {
       <button class="act" data-act="unalive" ${alive ? "" : "disabled"}>${T.uncheck}</button></div></div>
     <div class="kv"><span>${T.remind}</span><div class="v remind"><span><label>${T.remindAm} <input type="time" id="f-ram" value="${ui.remind.am}"></label> <label>${T.remindPm} <input type="time" id="f-rpm" value="${ui.remind.pm}"></label></span>
       <button class="act" data-act="remind-ics">${T.remindAdd}</button></div></div>
-    <div class="kv"><span>${T.pingRow}</span><div class="v remind"><label>${T.pingPer} <select id="f-rn">${[0, 2, 3, 4, 5, 6, 8].map(n => `<option value="${n}" ${n === ui.remind.n ? "selected" : ""}>${n}</option>`).join("")}</select> ${T.pingTimes}</label><small class="note">${T.pingNote}</small></div></div>
+    <div class="kv"><span>${T.pingRow}</span><div class="v remind"><label>${T.pingPer} <select id="f-rn">${[0, 2, 3, 4, 5, 6, 8].map(n => `<option value="${n}" ${n === ui.remind.n ? "selected" : ""}>${n}</option>`).join("")}</select> ${T.pingTimes}</label><small class="note">${reminderBridge ? T.phoneRandom : T.pingNote}</small></div></div>
+    ${reminderBridge ? `<div class="kv"><span>${T.phoneReminders}</span><div id="phone-reminders" class="v">${reminderControls()}</div></div>` : ""}
     ${syncRow()}
     <div class="kv"><span>${T.backup}</span><div class="v"><span>${T.daysCount(Object.keys(state.days).length)}</span>
       <span><button class="act" data-act="export">${T.export}</button> <button class="act" data-act="import">${T.import}</button></span></div></div>
@@ -1323,7 +1668,7 @@ function renderPoster() {
 /* ---------- 입력 ---------- */
 document.getElementById("tabs").addEventListener("click", e => {
   const b = e.target.closest("button[data-tab]");
-  if (b) { ui.tab = b.dataset.tab; ui.page = 0; ui.day = null; ui.write = null; if (ui.tab === "archive") ui.arch = "write"; render(); }
+  if (b) { ui.tab = b.dataset.tab; ui.page = 0; ui.day = null; ui.write = null; ui.now = null; if (ui.tab === "archive") ui.arch = "write"; render(); }
 });
 document.getElementById("poster").addEventListener("click", () => { document.body.classList.remove("poster"); render(); });
 
@@ -1374,6 +1719,10 @@ view.addEventListener("click", e => {
     case "export": exportJson(); return;
     case "export-md": exportMarkdown(); return;
     case "remind-ics": remindIcs(); return;
+    case "reminder-apply": deviceReminder("apply"); return;
+    case "reminder-disable": deviceReminder("disable"); return;
+    case "reminder-settings": deviceReminder("settings"); return;
+    case "reminder-status": deviceReminder("status"); return;
     case "now-add": addNow(); return;
     case "import-md": document.getElementById("importMd").click(); return;
     case "import": document.getElementById("importFile").click(); return;
@@ -1388,6 +1737,7 @@ view.addEventListener("click", e => {
 
 view.addEventListener("input", e => {
   const t = e.target;
+  if (t.closest(".remind")) { readReminderFields(); return; }
   const v = t.value.trim();
   if (t.dataset.bpart) {
     t.value = t.value.replace(/\D/g, "");
@@ -1412,11 +1762,14 @@ view.addEventListener("input", e => {
   setField(ek, f, v);
 });
 view.addEventListener("change", e => {
-  if (e.target.id === "f-rn") { ui.remind.n = Number(e.target.value); return; }
-  if (e.target.id === "f-ram" || e.target.id === "f-rpm") { if (/^\d{2}:\d{2}/.test(e.target.value)) ui.remind[e.target.id === "f-ram" ? "am" : "pm"] = e.target.value.slice(0, 5); return; }
+  if (["f-rn", "f-ram", "f-rpm"].includes(e.target.id)) {
+    readReminderFields();
+    if (!e.target.value) e.target.value = ui.remind[e.target.id === "f-ram" ? "am" : "pm"];
+    return;
+  }
   if (e.target.dataset.bpart && readBirth()) setField("s", "birth", readBirth());
   if (e.target.dataset.bpart && readBirth()) setTimeout(() => { const id = document.activeElement?.id; render(); if (id) document.getElementById(id)?.focus(); }, 0);
-  if (e.target.dataset.goal) setTimeout(() => { const id = document.activeElement?.id; render(); if (id) document.getElementById(id)?.focus(); }, 0);
+  if (e.target.dataset.goal && !conflict && !saveIssue) setTimeout(() => { const id = document.activeElement?.id; render(); if (id) document.getElementById(id)?.focus(); }, 0);
 });
 view.addEventListener("keydown", e => {
   if (e.key !== "Enter" || e.target.tagName !== "INPUT" || e.target.type === "date") return;
@@ -1448,9 +1801,81 @@ function mergeDays(base, incoming) {
   return { changes, added, merged };
 }
 
-/* 알림은 휴대폰 캘린더에 맡긴다. 웹앱은 정해진 시간에 스스로 알림을 띄울 수 없어서,
-   매일 반복하는 일정 두 개(.ics)를 만들어 캘린더 앱이 울리게 한다. 시간은 기기 현지 시각(floating). */
+const reminderBridge = window.webkit?.messageHandlers?.reminders;
+const phoneReminder = { status: "loading", enabled: false, busy: false, edited: false, plan: null };
+
+function reminderControls() {
+  const { status, enabled, busy, edited, plan } = phoneReminder;
+  const changed = edited || (plan && plan.lang !== lang);
+  const state = busy ? "busy" : status === "on" && changed ? "changed" : status;
+  const button = (act, label) => `<button class="act" data-act="reminder-${act}" aria-describedby="reminder-status">${label}</button>`;
+  const actions = [];
+  if (!busy && status !== "loading") {
+    if (status === "denied" || status === "quiet") actions.push(button("settings", T.reminderSettings));
+    if (status === "failed") actions.push(button("status", T.reminderRetry));
+    else if (status !== "denied" && (!enabled || changed || status === "incomplete"))
+      actions.push(button("apply", enabled ? T.reminderSave : T.reminderEnable));
+    if (enabled) actions.push(button("disable", T.reminderDisable));
+  }
+  return `<small class="note" id="reminder-status" role="status">${T.reminderState[state]}</small><span>${actions.join(" ")}</span>`;
+}
+
+function readReminderFields() {
+  const am = document.getElementById("f-ram").value.slice(0, 5) || ui.remind.am;
+  const pm = document.getElementById("f-rpm").value.slice(0, 5) || ui.remind.pm;
+  const n = Number(document.getElementById("f-rn").value);
+  if (am === ui.remind.am && pm === ui.remind.pm && n === ui.remind.n) return;
+  ui.remind = { am, pm, n };
+  if (reminderBridge && !phoneReminder.edited) {
+    phoneReminder.edited = true;
+    updateReminderControls();
+  }
+}
+
+function updateReminderControls(restore = false) {
+  const row = document.getElementById("phone-reminders");
+  if (!row) return;
+  row.innerHTML = reminderControls();
+  for (const key of ["am", "pm", "n"]) {
+    const input = document.getElementById("f-r" + key);
+    input.disabled = phoneReminder.busy;
+    if (restore && input.value !== String(ui.remind[key])) input.value = ui.remind[key];
+  }
+  fitView();
+}
+
+async function deviceReminder(action) {
+  if (!reminderBridge || phoneReminder.busy) return;
+  const request = { action };
+  if (action === "apply") {
+    readReminderFields();
+    request.plan = { ...ui.remind, lang, morning: T.reminderMorning, night: T.reminderNight, questions: T.nowQs };
+  }
+  phoneReminder.busy = true;
+  if (action !== "status") updateReminderControls();
+  try {
+    const result = await reminderBridge.postMessage(JSON.stringify(request));
+    if (!result || !Object.hasOwn(T.reminderState, result.status)) throw new Error("Invalid reminder response");
+    phoneReminder.status = result.status;
+    if (typeof result.enabled === "boolean") phoneReminder.enabled = result.enabled;
+    if (action === "apply" && ["on", "quiet"].includes(result.status)) phoneReminder.edited = false;
+    if (result.plan) {
+      const { am, pm, n } = result.plan;
+      phoneReminder.plan = result.plan;
+      if (!phoneReminder.edited) ui.remind = { am, pm, n };
+    }
+  } catch (error) {
+    phoneReminder.status = "failed";
+    console.error("Reminder request failed", error.name);
+  } finally {
+    phoneReminder.busy = false;
+    updateReminderControls(!phoneReminder.edited && !!phoneReminder.plan);
+  }
+}
+
+/* 캘린더 파일의 시간은 기기 현지 시각(floating)이다. */
 function remindIcs() {
+  readReminderFields();
   const esc = t => t.replace(/[\\;,]/g, m => "\\" + m);
   const day = ymd(logicalToday()).replace(/-/g, ""), stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, "");
   const ev = (id, hm, title) => ["BEGIN:VEVENT", `UID:haru-${id}@sao-ka0n.github.io`, `DTSTAMP:${stamp}`,
@@ -1557,7 +1982,7 @@ function exportMarkdown() {
   const files = Object.keys(state.days).sort()
     .filter(k => hasText(state.days[k]) || state.days[k].mood || state.days[k].weather)
     .map(k => ({ name: `diary/${k.slice(0, 4)}/${k}.md`, text: dayMarkdown(k, state.days[k]) }));
-  if (!files.length) { alert(T.nothingToExport); return; }
+  if (!files.length) { showNotice("nothingToExport"); return; }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(zipStore(files));
   a.download = `memento-md-${ymd(logicalToday())}.zip`;
@@ -1566,23 +1991,46 @@ function exportMarkdown() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
+class DiaryTooLong extends Error {}
+function importedText(value) {
+  if (typeof value !== "string") return null;
+  const text = value.trim();
+  if (text.length > DIARY_MAX) throw new DiaryTooLong();
+  return text || null;
+}
+
 document.getElementById("importFile").addEventListener("change", async e => {
   const file = e.target.files[0];
   e.target.value = "";
   if (!file) return;
   try {
     const inc = parseState(JSON.parse(await file.text()));
+    for (const day of Object.values(inc.days)) {
+      importedText(day?.diary);
+      importedText(day?.now);
+    }
     const m = mergeDays(state.days, inc.days);
-    if (!confirm(T.mergeAsk(m.added, m.merged))) return;
+    const goals = [];
+    for (const p of ["m", "y", "w"]) for (const [k, o] of Object.entries(inc[BAGS[p]])) {
+      for (const [f, v] of Object.entries(o)) {
+        if (state[BAGS[p]][k]?.[f] !== v) goals.push([`${p}:${k}`, f, v]);
+      }
+    }
+    const marks = goals.filter(([, f]) => f.startsWith("x")).length;
+    const count = goals.length - marks;
+    if (!confirm(T.mergeAsk(m.added, m.merged, count, marks))) return;
     for (const [k, got] of m.changes) for (const [f, v] of Object.entries(got)) stamp(`d:${k}`, f, v);
-    for (const p of ["m", "y", "w"]) for (const [k, o] of Object.entries(inc[BAGS[p]])) for (const [f, v] of Object.entries(o)) stamp(`${p}:${k}`, f, v);
+    for (const [key, field, value] of goals) stamp(key, field, value);
     const adopt = !state.settings.birth;
     for (const [f, v] of Object.entries(inc.settings)) {
       if (v !== SETTING_DEFAULTS[f] && (adopt || ((f === "antiVision" || f === "vision") && !state.settings[f]))) stamp("s", f, v);
     }
-    save(); saveSync(); scheduleSync(); render();
-    flash(T.doneIn(m.added + m.merged));
-  } catch (err) { alert(T.importFail(err.message)); }
+    const ok = await save();
+    render();
+    if (!ok) return;
+    const days = m.added + m.merged;
+    flash([days && T.doneIn(days), count && T.goalsImported(count)].filter(Boolean).join(" · ") || T.backupImported);
+  } catch (err) { showNotice(err instanceof DiaryTooLong ? "diaryTooLong" : "importFail"); }
 });
 
 /* 옵시디언·하루 일기의 .md를 읽는다. 날짜는 프론트매터 date, 없으면 파일 이름의 YYYY-MM-DD. 본문은 일기.
@@ -1609,13 +2057,13 @@ function parseMd(name, text) {
   const k = (String(fm.date || "").match(/\d{4}-\d{2}-\d{2}/) || [])[0] || looseDate(name);
   if (!k || ymd(parseYmd(k)) !== k) return null;
   const got = {};
-  const diary = CLEAN.long(m ? m[2] : text);
+  const diary = importedText(m ? m[2] : text);
   if (diary) got.diary = diary;
   for (const [f, type] of Object.entries(MD_IN)) {
     let v = fm[f];
     if (f === "tags") v = (Array.isArray(v) ? v : String(v || "").split(/[\s,]+/)).map(String).filter(t => t.replace(/^#/, "") !== "diary").join(" ");
     else if (Array.isArray(v)) continue;
-    const c = CLEAN[type](v);
+    const c = type === "long" ? importedText(v) : CLEAN[type](v);
     if (c !== null) got[f] = c;
   }
   return { k, got };
@@ -1640,7 +2088,7 @@ function parseAppleJournal(name, html) {
   if (!k) return [];
   let paras = [...doc.querySelectorAll(".reflectionPrompt, .p2, .p3")].map(p => p.textContent.trim());
   if (!paras.some(Boolean)) { doc.querySelectorAll(".pageHeader, .assetGrid, script, style").forEach(e => e.remove()); paras = [doc.body?.innerText || doc.body?.textContent || ""]; }
-  const diary = CLEAN.long(paras.join("\n").replace(/\n{3,}/g, "\n\n"));
+  const diary = importedText(paras.join("\n").replace(/\n{3,}/g, "\n\n"));
   return diary ? [{ k, got: { diary } }] : [];
 }
 function parseDayOne(json) {
@@ -1650,7 +2098,7 @@ function parseDayOne(json) {
     if (isNaN(at)) continue;
     let k;
     try { k = at.toLocaleDateString("sv", { timeZone: en.timeZone || undefined }); } catch { k = ymd(at); }
-    const diary = CLEAN.long(String(en.text || "").replace(/^!\[\]\(dayone-moment:[^)]*\)\s*$/gm, "").replace(/\\([\\`*_{}[\]()#+\-.!])/g, "$1").replace(/\n{3,}/g, "\n\n"));
+    const diary = importedText(String(en.text || "").replace(/^!\[\]\(dayone-moment:[^)]*\)\s*$/gm, "").replace(/\\([\\`*_{}[\]()#+\-.!])/g, "$1").replace(/\n{3,}/g, "\n\n"));
     const tags = CLEAN.tags((en.tags || []).join(" "));
     if (diary) out.push({ k, got: tags ? { diary, tags } : { diary } });
   }
@@ -1683,7 +2131,11 @@ async function unzipText(file, want) {
 const DIARY_FILE = /\.(md|markdown|txt|html?|json)$/i;
 function parseDiaryFile(name, text) {
   const base = name.split("/").pop();
-  if (/\.json$/i.test(base)) { try { return parseDayOne(JSON.parse(text)); } catch { return []; } }
+  if (/\.json$/i.test(base)) {
+    let data;
+    try { data = JSON.parse(text); } catch { return []; }
+    return parseDayOne(data);
+  }
   if (/\.html?$/i.test(base)) return base.toLowerCase() === "index.html" ? [] : parseAppleJournal(base, text);
   const r = parseMd(base, text);
   return r ? [r] : [];
@@ -1705,7 +2157,7 @@ document.getElementById("importMd").addEventListener("change", async e => {
       if (!o) { byDay[r.k] = { k: r.k, got: { ...r.got } }; continue; }
       for (const [f, v] of Object.entries(r.got)) {
         if (o.got[f] === undefined) o.got[f] = v;
-        else if (f === "diary") o.got.diary = CLEAN.long(`${o.got.diary}\n\n${v}`);
+        else if (f === "diary") o.got.diary = importedText(`${o.got.diary}\n\n${v}`);
         else if (f === "tags") o.got.tags = normTags(`${o.got.tags} ${v}`);
       }
     }
@@ -1719,12 +2171,13 @@ document.getElementById("importMd").addEventListener("change", async e => {
       }
     }
     const days = Object.entries(plan).filter(([, o]) => Object.keys(o).length);
-    if (!days.length) { alert(skipped ? T.mdSame : T.mdNone); return; }
+    if (!days.length) { showNotice(skipped ? "mdSkipped" : found.some(r => Object.keys(r.got).length) ? "mdSame" : "mdNone"); return; }
     if (!confirm(T.mdAsk(days.length, skipped))) return;
     for (const [k, o] of days) for (const [f, v] of Object.entries(o)) stamp(`d:${k}`, f, v);
-    save(); saveSync(); scheduleSync(); render();
-    flash(T.doneIn(days.length));
-  } catch (err) { alert(T.importFail(err.message)); }
+    const ok = await save();
+    render();
+    if (ok) flash(T.doneIn(days.length));
+  } catch (err) { showNotice(err instanceof DiaryTooLong ? "diaryTooLong" : "diaryFileFail"); }
 });
 
 /* ---------- 계정과 동기화 ----------
@@ -1736,7 +2189,19 @@ const SYNC_KEY = "memento.sync";
 const readJson = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 let auth = readJson(AUTH_KEY);
 var sync = { cursor: "", dirty: {}, last: "", plan: "", error: "", ...readJson(SYNC_KEY) };
-const saveSync = () => localStorage.setItem(SYNC_KEY, JSON.stringify(sync));
+function readSync() {
+  const saved = readJson(SYNC_KEY);
+  if (saved) sync = { ...sync, ...saved, dirty: { ...saved.dirty, ...(syncIssue ? sync.dirty : {}) } };
+}
+function saveSync() {
+  const prior = syncIssue;
+  try {
+    localStorage.setItem(SYNC_KEY, JSON.stringify(sync));
+    syncIssue = "";
+  }
+  catch { syncIssue = "syncSaveFailed"; }
+  if (syncIssue !== prior) updateHeader();
+}
 
 class ApiError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
 async function api(path, { method = "GET", body, signedIn = true } = {}) {
@@ -1796,10 +2261,10 @@ async function logIn(mode) {
 async function deleteAccount() {
   if (!confirm(T.deleteAsk) || !confirm(T.deleteAsk2)) return;
   try { await api("/rest/v1/rpc/delete_account", { method: "POST", body: {} }); }
-  catch (e) { alert(T.deleteFail(e.message)); return; }
+  catch { showNotice("deleteFail"); return; }
   forgetAuth();
-  alert(T.deleted);
   render();
+  flash(T.deleted);
 }
 async function signOut() {
   try { await api("/auth/v1/logout", { method: "POST" }); } catch (e) { console.error("로그아웃 요청 실패", e); }
@@ -1807,20 +2272,19 @@ async function signOut() {
   render();
 }
 
-function entryOut(ek) {
-  const o = ek === "s" ? state.settings : bagOf(ek)[ek.slice(2)] || {};
-  const t = state.t[ek] || {};
-  return { key: ek, v: Object.fromEntries(Object.keys(t).map(f => [f, o[f] ?? null])), t: { ...t } };
+function entryOut(ek, data) {
+  const t = data.t[ek] || {};
+  return { key: ek, v: Object.fromEntries(Object.keys(t).map(f => [f, fieldValue(data, ek, f)])), t: { ...t } };
 }
 /* 서버에서 받은 항목을 칸별로 합친다. 서버 값도 기기에 넣기 전에 CLEAN으로 거른다. */
-function applyEntry(ek, data) {
-  if (!ENTRY_KEY.test(ek) || !data || typeof data.t !== "object") return false;
+function applyEntry(target, ek, data) {
+  if (!ENTRY_KEY.test(ek) || !data?.t || typeof data.t !== "object") return false;
   let changed = false;
   for (const [f, ts] of Object.entries(data.t)) {
-    const mine = (state.t[ek] || {})[f] ?? -1;
-    if (!Number.isFinite(ts) || ts <= mine) continue;
-    if (!writeField(ek, f, data.v?.[f] ?? null)) continue;
-    (state.t[ek] || (state.t[ek] = {}))[f] = ts;
+    const mine = target.t[ek]?.[f] ?? -1;
+    if (!Number.isFinite(ts) || ts <= mine || !Object.hasOwn(ENTRY_FIELDS[ek[0]], f)) continue;
+    writeField(ek, f, data.v?.[f] ?? null, target);
+    (target.t[ek] || (target.t[ek] = {}))[f] = ts;
     changed = true;
   }
   return changed;
@@ -1833,37 +2297,68 @@ function scheduleSync(ms = 3000) {
   syncTimer = setTimeout(syncNow, ms);
 }
 function syncNow() {
-  if (!auth || !SUPA.url) return Promise.resolve();
+  if (!auth || !SUPA.url || edits.size) return Promise.resolve();
   if (syncing) { scheduleSync(); return syncing; }
+  const uid = auth.uid;
+  const current = () => auth?.uid === uid && readJson(AUTH_KEY)?.uid === uid;
   syncing = (async () => {
     try {
-      const prof = await api(`/rest/v1/profiles?select=plan&id=eq.${auth.uid}`);
-      sync.plan = prof[0]?.plan || "free";
-      if (sync.plan !== "pro") return;
-      const out = Object.keys(sync.dirty).map(entryOut);
-      for (let i = 0; i < out.length; i += 200) await api("/rest/v1/rpc/merge_entries", { method: "POST", body: { items: out.slice(i, i + 200) } });
-      for (const e of out) if (JSON.stringify(state.t[e.key] || {}) === JSON.stringify(e.t)) delete sync.dirty[e.key];
+      const prof = await api(`/rest/v1/profiles?select=plan&id=eq.${uid}`);
+      const plan = prof[0]?.plan || "free";
+      const out = await storageLock(latest => {
+        if (!current() || edits.size) return;
+        readSync();
+        sync.plan = plan;
+        if (plan !== "pro") { saveSync(); return; }
+        return Object.keys(sync.dirty).filter(k => ENTRY_KEY.test(k)).map(k => entryOut(k, latest));
+      });
+      if (!out) return;
+      for (let i = 0; i < out.length; i += 200) {
+        if (!current()) return;
+        await api("/rest/v1/rpc/merge_entries", { method: "POST", body: { items: out.slice(i, i + 200) } });
+      }
       /* 커밋 순서가 시각 순서와 어긋나도 놓치지 않게 5분을 겹쳐 받는다. 같은 항목을 다시 합쳐도 결과는 같다. */
       const since = sync.cursor ? new Date(Date.parse(sync.cursor) - 5 * 60e3).toISOString() : "1970-01-01T00:00:00Z";
-      let changed = false;
+      const incoming = [];
       for (let off = 0; ; off += 1000) {
+        if (!current()) return;
         const rows = await api(`/rest/v1/entries?select=key,data,updated_at&updated_at=gt.${encodeURIComponent(since)}&order=updated_at.asc,key.asc&limit=1000&offset=${off}`);
-        for (const r of rows) {
-          changed = applyEntry(r.key, r.data) || changed;
-          if (!sync.cursor || r.updated_at > sync.cursor) sync.cursor = r.updated_at;
-        }
+        incoming.push(...rows);
         if (rows.length < 1000) break;
       }
-      sync.last = new Date().toISOString();
-      sync.error = "";
-      if (changed) save();
+      await storageLock((latest, raw, store) => {
+        if (!current() || edits.size) return;
+        readSync();
+        const next = decodeRecord(raw);
+        let cursor = sync.cursor, changed = false;
+        for (const r of incoming) {
+          changed = applyEntry(next, r.key, r.data) || changed;
+          if (!cursor || r.updated_at > cursor) cursor = r.updated_at;
+        }
+        if (changed) {
+          store(next);
+          pendingRefresh = true;
+          pushWidget(next);
+        }
+        for (const e of out) {
+          if (JSON.stringify(entryOut(e.key, latest)) === JSON.stringify(e)) delete sync.dirty[e.key];
+        }
+        sync.cursor = cursor;
+        sync.last = new Date().toISOString();
+        if (notice === "saveFull") showNotice("");
+        sync.plan = plan;
+        sync.error = "";
+        saveSync();
+      });
     } catch (e) {
-      console.error("동기화 실패", e);
-      sync.error = e.status === 401 ? "reLogin" : e instanceof TypeError ? "offline" : e.message;
+      if (current()) {
+        sync.error = e.status === 401 ? "reLogin" : e.name === "QuotaExceededError" ? T.saveFull :
+          e instanceof OlderRecord ? T.olderRecord : e.message;
+        if (e.name === "QuotaExceededError") showNotice("saveFull");
+      }
     } finally {
-      saveSync();
       syncing = null;
-      if (document.activeElement?.tagName !== "INPUT" && !document.body.classList.contains("poster")) render();
+      if (!editing() && !edits.size) render();
     }
   })();
   return syncing;
@@ -1874,11 +2369,12 @@ function syncRow() {
   if (!SUPA.url) return "";
   if (!auth) {
     const l = ui.login;
-    if (!l) return `<div class="kv"><span>${T.sync}</span><div class="v"><span>${T.syncNote}</span><button class="act" data-act="login-open">${T.loginOpen}</button></div></div>`;
-    return `<div class="kv"><span>${T.sync}</span><div class="v login">
+    const label = `<span id="sync-terms">${T.syncOffer}</span>`;
+    if (!l) return `<div class="kv">${label}<div class="v"><small class="note">${T.syncNote}</small><button class="act" data-act="login-open" aria-describedby="sync-terms">${T.loginOpen}</button></div></div>`;
+    return `<div class="kv">${label}<div class="v login">
       <input id="f-email" type="email" autocomplete="username" value="${esc(l.email)}" placeholder="${T.email}" enterkeyhint="next">
       <input id="f-pass" type="password" autocomplete="current-password" minlength="8" placeholder="${T.password}" enterkeyhint="go">
-      <small>${esc(l.msg || "")}</small><span><button class="act" data-act="login">${T.login}</button> <button class="act" data-act="signup">${T.signup}</button></span></div></div>`;
+      <small>${esc(l.msg || "")}</small><span><button class="act" data-act="login">${T.login}</button> <button class="act" data-act="signup" aria-describedby="sync-terms">${T.signup}</button></span></div></div>`;
   }
   const status = sync.plan === "free" ? T.syncPaid
     : sync.error ? T.syncErr(esc(["reLogin", "offline"].includes(sync.error) ? T[sync.error] : sync.error))
@@ -1965,7 +2461,9 @@ function printWeek(offset) {
 
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) return;
-  if (!document.body.classList.contains("poster")) render();
+  if (!editing()) { readLatest(); render(); }
+  pushWidget();
+  deviceReminder("status");
   syncNow();
 });
 window.addEventListener("online", () => syncNow());
@@ -1974,14 +2472,17 @@ window.addEventListener("resize", () => {
   if (document.body.classList.contains("poster")) renderPoster(); else render();
 });
 applyLang();
-readNowHash();
+restoreDraft();
+readReminderHash();
 render();
-if (widgetBridge) pushWidget();
-window.addEventListener("hashchange", () => { if (readNowHash()) { ui.write = null; render(); } });
+if (storedText === undefined && !edits.size) showNotice("readFailed");
+pushWidget();
+deviceReminder("status");
+window.addEventListener("hashchange", () => { if (readReminderHash()) render(); });
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(err => console.error("오프라인 준비에 실패했습니다", err));
 navigator.storage?.persist?.();
 syncNow();
-document.fonts.ready.then(() => { if (!document.body.classList.contains("poster")) render(); });
+document.fonts.ready.then(() => { if (!editing()) render(); });
 </script>
 </body>
 </html>
